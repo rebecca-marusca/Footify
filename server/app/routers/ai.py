@@ -158,3 +158,19 @@ def user_health(user_id: str, activity: Optional[str] = None):
     result["activity"] = activity
     result["sessions_by_activity"] = {a: sum(1 for s in all_s if s["activity"] == a) for a in {s["activity"] for s in all_s}}
     return result
+
+
+# ---------------------------------------------------------------- trained screening model (training_ai)
+
+@router.get("/screening/model", tags=["ai: screening"])
+def screening_model():
+    """Is the trained screening model loaded, and how well did it score in evaluation."""
+    from ..ai import screening
+    return screening.status()
+
+
+@router.get("/sessions/{session_id}/screening", tags=["ai: screening"])
+def session_screening(session_id: str):
+    """Trained model: probability that the walking in this session resembles Parkinson's gait. Not a diagnosis."""
+    from ..ai import screening
+    return screening.screen_session(session_id)
