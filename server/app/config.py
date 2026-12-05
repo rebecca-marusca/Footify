@@ -38,5 +38,7 @@ COACH_MODEL = os.getenv("FOOTIFY_COACH_MODEL", "claude-opus-5-5")
 
 # Hybrid storage: mirror users/sessions/reports/insights to Firebase Firestore (SQLite stays the main DB).
 FIREBASE = os.getenv("FOOTIFY_FIREBASE", "auto")  # auto (on if credentials are set) | on | off
-FIREBASE_CREDENTIALS = os.getenv("FOOTIFY_FIREBASE_CREDENTIALS", "")  # path to the service-account JSON
+# Path to the service-account JSON; server/firebase-key.json (git-ignored) is used when present.
+FIREBASE_CREDENTIALS = os.getenv("FOOTIFY_FIREBASE_CREDENTIALS", "") or (
+    str(SERVER_DIR / "firebase-key.json") if (SERVER_DIR / "firebase-key.json").is_file() else "")
 FIREBASE_PROJECT = os.getenv("FOOTIFY_FIREBASE_PROJECT", "")
