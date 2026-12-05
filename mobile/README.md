@@ -1,4 +1,4 @@
-# Footify iPhone demo
+# Sole Signal iPhone demo
 
 One ESP32 supplies two physical ADC readings. The app maps them to two positions in a ten-position demo and generates the other eight. Kotlin supplies the heat map, statuses, balance score and isolated demo statistics. Python/AI is not required.
 

@@ -34,7 +34,7 @@ export function AnimatedSplashOverlay() {
     },
   });
 
-  const image = <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />;
+  const image = <Image style={styles.splashImage} source={require('@/assets/images/sole-signal.png')} />;
 
   return animate ? (
     <Animated.View
@@ -94,7 +94,7 @@ export function AnimatedIcon() {
 
       <Animated.View entering={keyframe.duration(DURATION)} style={styles.background} />
       <Animated.View style={styles.imageContainer} entering={logoKeyframe.duration(DURATION)}>
-        <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />
+        <Image style={styles.iconImage} source={require('@/assets/images/sole-signal.png')} />
       </Animated.View>
     </View>
   );
@@ -122,9 +122,13 @@ const styles = StyleSheet.create({
     height: 128,
     zIndex: 100,
   },
-  image: {
-    width: 76,
-    height: 71,
+  splashImage: {
+    width: 280,
+    height: 280,
+  },
+  iconImage: {
+    width: 112,
+    height: 112,
   },
   background: {
     borderRadius: 40,
@@ -135,7 +139,7 @@ const styles = StyleSheet.create({
   },
   splashOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: AppColors.background,
+    backgroundColor: AppColors.logoBackground,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

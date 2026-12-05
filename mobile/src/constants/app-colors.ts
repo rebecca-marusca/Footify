@@ -7,6 +7,7 @@ export const AppColors = {
   accentStrong: '#A8D31F',
   accentSoft: '#DDF99A',
   accentSurface: '#2B3517',
+  logoBackground: '#FFFFFF',
   text: '#D9D6D0',
   muted: '#AAA7A1',
   subtle: '#85827D',
