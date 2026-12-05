@@ -23,7 +23,8 @@ export default function TimelineScreen() {
 
   return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <ScreenHeader eyebrow="YOUR BALANCE, OVER TIME" title="Timeline" />
+      <ScreenHeader eyebrow="SIMULATED RESULTS · NOT REAL MEASUREMENTS" title="Demo history" />
+      <Text style={styles.overview}>Mixed and fully simulated recordings only. History is kept in memory and resets when the backend restarts. New readings appear after the next 60-second save.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <View style={styles.balanceCard}>
         {weekly?.avgBalanceScore != null ? <BalanceRing score={Math.round(weekly.avgBalanceScore)} size={145} strokeWidth={9} /> : <Text style={styles.waiting}>— / 100</Text>}

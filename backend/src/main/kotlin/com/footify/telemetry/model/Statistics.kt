@@ -23,6 +23,7 @@ data class Statistics(
     val improvementToLast: Double?,
     val overview: String,
     val sampleCount: Long,
+    val dataset: String = "real",
 )
 
 data class MinuteBucket(

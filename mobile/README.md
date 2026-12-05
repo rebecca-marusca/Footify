@@ -1,68 +1,95 @@
-# Welcome to your Expo app 👋
+# Footify iPhone demo
 
-## Footify backend demo
+One ESP32 supplies two physical ADC readings. The app maps them to two positions in a ten-position demo and generates the other eight. Kotlin supplies the heat map, statuses, balance score and isolated demo statistics. Python/AI is not required.
 
-The app's home screen sends deterministic paired mock sole readings to the Spring Boot backend over `/ws/telemetry` and renders its live heatmap. The Timeline screen requests day, week, and month statistics. The mock source has balanced, heel heavy, forefoot heavy, and overloaded scenarios; it uses the same packet interface intended for the future two-device BLE source.
+All mixed and simulated results are demonstration values, not measured grams or a measured whole-foot balance assessment.
 
-Copy `.env.example` to `.env.local` and replace `YOUR_COMPUTER_LAN_IP` with the computer's LAN IP. The physical iPhone and backend computer must be able to reach each other. Start the backend from the repository root with `./gradlew :backend:bootRun` (Windows: `./gradlew.bat :backend:bootRun`), then start Expo from `mobile/` with `npx expo start`. The backend's default demo profile stores readings in memory and flushes statistics every 60 seconds. Keep the home screen sending readings, then open Timeline after a minute. `EXPO_PUBLIC_` values are part of the client bundle, so this URL must not contain a secret.
+## Start the backend and app
 
-The iOS app config now declares local network access for the LAN backend. Because this changes native `Info.plist` settings, install a fresh Expo development build before testing the LAN connection on the iPhone. The iPhone may ask for Local Network permission; allow it for this demo. Subsequent TypeScript-only edits can load through Expo without another native rebuild.
+Use Java 21. From the repository root:
 
-The firmware BLE UUIDs and binary format are still unknown. See `../docs/ble-contract.md` before implementing the BLE decoder. The current mock and WebSocket path requires no BLE native dependency.
-
-Without an iPhone, run `npm run verify:backend` while the demo backend is running. It sends 40 paired packets over the real WebSocket, checks all four foot statuses, forces a demo flush, and checks day/week/month statistics. Set `FOOTIFY_TEST_BACKEND_URL` if the backend is not on `127.0.0.1:8080`.
-
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
-
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+$env:JAVA_HOME = 'C:\Users\User\.jdks\ms-21.0.12'
+.\gradlew.bat :backend:bootRun
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+In `mobile`, set `EXPO_PUBLIC_FOOTIFY_API_URL` in `.env.local` to `http://<computer LAN IP>:8080`. Use the same reachable network on the iPhone. Then:
 
-### Other setup steps
+```powershell
+npm ci
+npx expo start --dev-client
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Backend demo storage is in memory. History appears after the next 60-second flush and refreshes every 15 seconds; restarting the backend clears demo history.
 
-## Learn more
+## Build the iPhone client
 
-To learn more about developing your project with Expo, look at the following resources:
+BLE and file sharing are native dependencies: the previously installed development build must be rebuilt. The BLE config plugin adds the Bluetooth permission. Allow both Bluetooth and Local Network on the phone.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+The installed app was built locally, not through EAS. Use the same Mac/Xcode signing setup and the existing bundle identifier `com.anonymous.footify`. No Expo project ID is needed. From `mobile` on that Mac:
 
-## Join the community
+```sh
+npm ci
+npx expo prebuild --platform ios
+npx expo run:ios --device
+```
 
-Join our community of developers creating universal apps.
+Choose the physical iPhone and the same development signing team previously used. `expo prebuild` applies the configured native plugins; do not hand-edit generated iOS files. Copy/configure the LAN backend URL in the Mac checkout's `.env.local` as well. After installation, subsequent JavaScript changes can use `npx expo start --dev-client`.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+A Windows checkout cannot run Xcode or install this native iOS build. A successful Metro export is not a native build or physical BLE test. Reloading JavaScript in the old development client will not install BLE or file-sharing native code.
+
+## Use the demo
+
+1. Start in **Full simulation** to check the server connection and the four scenarios.
+2. Select **Connect hardware**. Keep the ESP32 advertising and the app in the foreground. This prototype connects to the first device advertising the configured service; keep only the intended prototype advertising nearby.
+3. In Device setup select **HW** for timestamp plus two values (8 bytes), or **Main** for two values (4 bytes), then Apply setup.
+4. Assign each sensor to its intended demo position. Defaults are left heel and left forefoot-medial. The two assignments must differ.
+5. Release a sensor and capture its released reference, then press it and capture its pressed reference. Apply setup. Defaults are 0 and 4095; this scales values into the demo, not physical grams. Falling ADC under pressure is supported.
+6. Confirm both raw ADC values and the assigned displayed inputs respond. The other eight inputs follow the selected deterministic scenario.
+7. Open Demo history after a minute. Mixed and simulation data share the demo dataset, isolated from real records.
+8. Tap **Export raw physical readings** to share a JSONL file through the iPhone share sheet. Files are stored in the app documents directory and survive app reload. The export can recover the latest file after reload. Only actual decoded notifications are recorded; no generated samples or computed scores enter this file.
+
+Settings survive navigation during the current app process; after a full app restart, reapply device assignments/references. Acquisition pauses on backgrounding or navigation away from the home screen. Returning starts a new WebSocket connection and demo balance accumulation.
+
+Three seconds without a physical notification pauses mixed telemetry. Disconnecting pauses immediately. Main firmware suppresses unchanged values, so it may pause even while still connected; pressing a sensor produces a new notification. Full simulation is an explicitly selected fallback, never an automatic replacement for missing hardware.
+
+## Automated checks
+
+Use Node 24 (the tests load TypeScript using Node's built-in support).
+
+```powershell
+npm test
+npx tsc --noEmit
+npm run lint
+npx expo export --platform ios --output-dir dist-ios-check
+```
+
+From the repository root run `.\gradlew.bat :backend:test` with Java 21.
+
+Against a **fresh** running demo backend:
+
+```powershell
+$env:FOOTIFY_TEST_BACKEND_URL = 'http://127.0.0.1:8080'
+npm run verify:backend
+```
+
+The integration check sends real WebSocket messages, exercises four scenarios and mixed metadata, checks statistics isolation, and checks malformed/stale input rejection.
+
+## Physical acceptance checks (must be done on the iPhone)
+
+- Press each sensor separately and confirm the correct assignment responds.
+- Check Bluetooth permission denial, Bluetooth off, ESP32 disconnect/reconnect, malformed firmware profile, and stale readings.
+- Stop/restart the backend and interrupt/restore Wi-Fi. Verify reconnect without duplicate updates.
+- Background and foreground the app; verify fresh acquisition resumes.
+- Export a raw capture and inspect that only two original ADC readings appear per record.
+- Run a 30-minute session and repeat the presentation sequence three times.
+
+These checks are not satisfied by unit tests or an iOS JavaScript bundle export.
+
+## Verification status (December 5, 2026)
+
+- Passed: 15 Kotlin tests, including source validation and real/demo repository isolation.
+- Passed: 10 mobile tests covering decoding, composition, freshness, export filtering, transport retries, and mocked BLE connection lifecycle.
+- Passed: TypeScript, Expo lint, native config introspection (Bluetooth permission/plugin), and iOS JavaScript bundle export.
+- Passed: live WebSocket/REST checks against an isolated backend, including malformed/stale inputs and demo statistics isolation.
+- Pending on the Mac/iPhone: native compilation/installation, actual BLE notifications, file export, physical failure scenarios, 30-minute session, and three presentation rehearsals.

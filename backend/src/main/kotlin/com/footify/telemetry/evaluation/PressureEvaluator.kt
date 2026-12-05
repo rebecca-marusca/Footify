@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component
 @Component
 class PressureEvaluator(private val config: AppConfig) {
     fun evaluate(packet: SensorPacket, leftImpulse: Double = 0.0, rightImpulse: Double = 0.0): HeatMap {
+        packet.source.validate(packet.timestamp)
+        require(packet.source.physicalReadings.all { it.sensorId in config.sensorRegions }) { "Unknown physical sensor position" }
         require(packet.sequence >= 0) { "sequence must be non-negative" }
         require(leftImpulse.isFinite() && leftImpulse >= 0.0 && rightImpulse.isFinite() && rightImpulse >= 0.0) {
             "pressure-time integrals must be finite and non-negative"
@@ -23,7 +25,7 @@ class PressureEvaluator(private val config: AppConfig) {
         require(packet.left.size == 5 && packet.right.size == 5) { "exactly five sensors per foot are required" }
         val left = evaluateFoot(FootSide.LEFT, FootReadings(FootSide.LEFT, packet.left))
         val right = evaluateFoot(FootSide.RIGHT, FootReadings(FootSide.RIGHT, packet.right))
-        return HeatMap(packet.timestamp.atZone(zone).toInstant(), left, right, balanceScore(leftImpulse, rightImpulse))
+        return HeatMap(packet.timestamp.atZone(zone).toInstant(), left, right, balanceScore(leftImpulse, rightImpulse), packet.source)
     }
 
     fun balanceScore(leftImpulse: Double, rightImpulse: Double): Double {

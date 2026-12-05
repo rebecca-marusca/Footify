@@ -21,4 +21,6 @@ Run the unit tests from the repository root with `./gradlew :backend:test` (or `
 
 Activate a non-demo profile, set `FOOTIFY_FIREBASE_ENABLED=true`, `FIREBASE_PROJECT_ID`, and Application Default Credentials (or a service-account credential source). The service verifies Firebase ID tokens for REST and WebSocket connections and stores minute buckets and daily rollups in Firestore. Configure Firebase security and credentials outside source control.
 
-Statistics: `GET /api/v1/statistics/{day|week|month|year}?zone=Europe/Bucharest`. Optional `from` and `to` use inclusive ISO local dates and must be provided together.
+Statistics: `GET /api/v1/statistics/{day|week|month|year}?zone=Europe/Bucharest`. Optional `from` and `to` use inclusive ISO local dates and must be provided together. `dataset=real` is the default; use `dataset=demo` for mock/mixed recordings. Responses identify the dataset. Demo recordings always use a separate in-memory repository and are never written to Firestore. Replay results are now found in the demo dataset.
+
+The iPhone mixed demo sends `source.mode=mixed` with two original ADC readings and receipt metadata. Its ten-position packet contains eight generated readings, so all evaluated results are simulated; gram-named wire fields contain demo-scale values. See `../docs/ble-contract.md` and `../mobile/README.md`.

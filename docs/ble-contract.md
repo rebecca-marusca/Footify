@@ -32,12 +32,43 @@ Each foot must contain exactly five distinct, non-empty sensor IDs. The demo IDs
 
 The server returns `timestamp`, `left`, `right`, and `balanceScore`. Each foot has `side`, `sensors` (`sensorId`, `contact`, `rawGrams`, `grams`), `totalGrams`, and `status`. Contact strings are `none`, `low`, `medium`, `high`; foot status strings are `balanced`, `overloaded`, `heel heavy`, `forefoot heavy`.
 
-## Hardware values to fill from ESP32 firmware
+## Current two-sensor mixed demo
 
-There are **two ESP32-C6 BLE devices**, one per foot. The phone must identify each device's side, subscribe to five sensor readings from each, and combine a recent left and right reading into one `SensorPacket`. The backend accepts only paired packets; it does not scan for BLE devices or decode firmware bytes. If one sole is disconnected or stale, stop emitting pairs until both are current. Do not copy one sole's last value indefinitely.
+The current demo uses **one ESP32-C6 and two physical sensors**, mapped to two configurable positions in the paired ten-position packet. The other eight readings are deterministic synthetic values. The whole response is a simulated result, including balance and foot status. A future complete two-insole hardware setup is not implemented by this mixed demo.
 
-The phone-side config must supply the device name/filter, service and characteristic UUIDs, side-identity rule, sensor order, binary decoder, and reconnect policy from the actual firmware. Byte order, units, packet framing, and side-field location remain unconfirmed; do not assume a ten-sensor frame from one device. The mock source in `mobile/src/telemetry/mock-sole-stream.ts` produces the JSON contract without BLE and can be replaced by a two-device BLE source later.
+Service: `4fafc201-1fb5-459e-8fcc-c5c9c331914b`. Read/notify characteristic: `1b9a473a-4493-4536-8b2b-9d4133488256`. The app scans by service UUID.
+
+| Profile | Payload | Length |
+| --- | --- | --- |
+| `main` | two unsigned 16-bit little-endian ADC readings | 4 bytes |
+| `hw` | unsigned 32-bit little-endian device timestamp, then two unsigned 16-bit little-endian ADC readings | 8 bytes |
+
+Sensor order is firmware ADC order. Foot/position assignments are app setup, not decoded hardware fields. Neither format contains gram calibration. The app retains the unsigned device tick verbatim (it may wrap/reset), and uses phone monotonic receipt time for freshness.
+
+Mixed packets append `source` metadata:
+
+```json
+{
+  "mode": "mixed",
+  "deviceId": "phone-visible-device-id",
+  "firmwareProfile": "hw",
+  "receivedAt": "2026-12-05T12:00:00Z",
+  "deviceTimestampMs": 123456,
+  "physicalReadings": [
+    { "side": "left", "sensorId": "heel", "rawAdc": 812 },
+    { "side": "left", "sensorId": "forefoot_medial", "rawAdc": 1200 }
+  ]
+}
+```
+
+The backend echoes `source` on each heat map. Full simulation uses `{"mode":"simulation"}`; omitted metadata retains the legacy real-data interpretation. Source mode cannot change within a WebSocket connection. Mixed metadata requires two distinct configured positions and physical receipt age below 3 seconds relative to the packet timestamp.
+
+For compatibility, the evaluator input still uses `rawGrams` and the response uses `grams`, but in `mixed`/`simulation` mode these are **demo-scale values, not measured grams**. Each physical ADC reading is mapped as `clamp((raw - released) / (pressed - released), 0, 1) * 5000`. Equal reference endpoints are invalid. The app composes packets at 10 Hz while tracking the physical receipt time independently; it pauses when disconnected, backgrounded, or stale. Main firmware suppresses unchanged samples, which may legitimately trigger the stale indicator.
+
+Raw export is JSONL with `schemaVersion: 1`, `deviceId`, `firmwareProfile`, `receivedAt`, `receivedMonotonicMs`, optional `deviceTimestampMs`, and `rawAdc: [value0, value1]`. It contains no generated positions or model outputs. Monotonic time is relative to that phone runtime; `receivedAt` supplies the absolute receipt time. The share action is initiated by the user.
 
 ## Demo app connection
 
-Run the backend in its default `demo` profile. The Expo app reads `EXPO_PUBLIC_FOOTIFY_API_URL` from `mobile/.env.local`; set it to `http://<computer LAN IP>:8080` so a physical iPhone can reach it. The app derives `ws://<computer LAN IP>:8080/ws/telemetry` for live data and calls `/api/v1/statistics/{day|week|month}?zone=<IANA zone>` for history. `localhost` on the iPhone means the phone itself. Demo mode uses in-memory storage and does not require a Firebase token. Statistics appear after the backend's 60-second flush; the app refreshes every 15 seconds. Production authentication and Firestore require a separately configured deployment.
+Run the backend in its default `demo` profile. The Expo app reads `EXPO_PUBLIC_FOOTIFY_API_URL` from `mobile/.env.local`; set it to `http://<computer LAN IP>:8080` so a physical iPhone can reach it. The app derives `/ws/telemetry` and requests `/api/v1/statistics/{day|week|month}?zone=<IANA zone>&dataset=demo`. `dataset=real` is the API default. Responses include `dataset`. Demo records are isolated in their own in-memory repository, even when the real repository uses Firestore. Mock replay also writes exclusively to demo history.
+
+`localhost` on the iPhone means the phone itself. Demo mode requires no Firebase token. Statistics appear after the 60-second flush; the app refreshes every 15 seconds. The iPhone needs a rebuilt development client containing BLE/file-sharing native modules. See `../mobile/README.md` for setup and physical acceptance checks.

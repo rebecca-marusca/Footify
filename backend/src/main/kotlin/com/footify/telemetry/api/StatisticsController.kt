@@ -22,10 +22,11 @@ class StatisticsController(private val service: TelemetryProcessingService) {
         @RequestParam(defaultValue = "UTC") zone: String,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate?,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate?,
+        @RequestParam(defaultValue = "real") dataset: String,
     ): Statistics {
         val uid = SecurityContextHolder.getContext().authentication?.principal as? String
             ?: throw IllegalStateException("Authenticated user is required")
         val zoneId = runCatching { ZoneId.of(zone) }.getOrElse { throw IllegalArgumentException("Invalid zone '$zone'") }
-        return service.statistics(uid, PeriodType.parse(period), zoneId, from = from, to = to)
+        return service.statistics(uid, PeriodType.parse(period), zoneId, from = from, to = to, dataset = dataset)
     }
 }

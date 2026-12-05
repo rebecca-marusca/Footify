@@ -32,13 +32,13 @@ function Foot({ right = false, data }: { right?: boolean; data?: FootHeatMap }) 
     <View style={styles.sole}>{data?.sensors.map((sensor) => {
       const position = sensorPositions[sensor.sensorId as SensorId];
       if (!position) return null;
-      return <View key={sensor.sensorId} accessibilityLabel={`${sensor.sensorId}: ${sensor.contact}, ${Math.round(sensor.grams)} grams`}
+      return <View key={sensor.sensorId} accessibilityLabel={`${sensor.sensorId}: ${sensor.contact}, ${Math.round(sensor.grams)} demo units`}
         style={[styles.sensorSpot, position, { backgroundColor: contactColors[sensor.contact] }]} />;
     })}</View>
   </View>;
 }
 export function FootMap({ heatMap }: { heatMap?: HeatMap | null }) {
-  return <View style={styles.map} accessibilityLabel="Live pressure map for left and right feet"><Foot data={heatMap?.left} /><Foot right data={heatMap?.right} /></View>;
+  return <View style={styles.map} accessibilityLabel="Simulated pressure map for left and right feet"><Foot data={heatMap?.left} /><Foot right data={heatMap?.right} /></View>;
 }
 
 export function BottomNavigation({ active }: { active: 'home' | 'timeline' | 'profile' }) {

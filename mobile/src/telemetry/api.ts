@@ -1,5 +1,5 @@
-import { getApiBaseUrl, getTelemetryWebSocketUrl, getTimeZone } from './config';
-import type { HeatMap, Period, Statistics, TelemetrySource } from './types';
+import { getApiBaseUrl, getTelemetryWebSocketUrl, getTimeZone } from './config.ts';
+import type { HeatMap, Period, Statistics, TelemetrySource } from './types.ts';
 
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected';
 
@@ -13,6 +13,8 @@ export function connectTelemetry(
   let socket: WebSocket | null = null;
   let stopSource: (() => void) | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let connectTimer: ReturnType<typeof setTimeout> | null = null;
+  let watchdog: ReturnType<typeof setInterval> | null = null;
 
   const open = () => {
     if (stopped) return;
@@ -25,16 +27,37 @@ export function connectTelemetry(
       return;
     }
     const activeSocket = socket;
+    let waitingSince: number | null = null;
+    connectTimer = setTimeout(() => {
+      if (!stopped && socket === activeSocket && activeSocket.readyState !== WebSocket.OPEN) {
+        onError('Backend connection timed out.');
+        activeSocket.close();
+      }
+    }, 10000);
     activeSocket.onopen = () => {
+      if (stopped || socket !== activeSocket) { activeSocket.close(); return; }
+      if (connectTimer) clearTimeout(connectTimer);
+      watchdog = setInterval(() => {
+        if (waitingSince !== null && Date.now() - waitingSince >= 10000) {
+          onError('Backend stopped responding. Reconnecting…');
+          activeSocket.close();
+        }
+      }, 1000);
       onConnectionChange('connected');
       stopSource = source.start((packet) => {
-        if (activeSocket.readyState === WebSocket.OPEN) activeSocket.send(JSON.stringify(packet));
+        if (!stopped && activeSocket.readyState === WebSocket.OPEN) {
+          if (activeSocket.bufferedAmount > 65536) { activeSocket.close(); return; }
+          waitingSince ??= Date.now();
+          activeSocket.send(JSON.stringify(packet));
+        }
       });
     };
     activeSocket.onmessage = (event) => {
+      if (stopped || socket !== activeSocket) return;
       try {
         const value: unknown = JSON.parse(String(event.data));
         if (!isHeatMap(value)) throw new Error('Unexpected heatmap response.');
+        waitingSince = null;
         onHeatMap(value);
       } catch (error) {
         onError(error instanceof Error ? error.message : 'Invalid heatmap response.');
@@ -44,6 +67,9 @@ export function connectTelemetry(
       if (!stopped) onError('Telemetry connection failed. Check the backend URL and network.');
     };
     activeSocket.onclose = () => {
+      if (stopped || socket !== activeSocket) return;
+      if (connectTimer) clearTimeout(connectTimer);
+      if (watchdog) clearInterval(watchdog);
       stopSource?.();
       stopSource = null;
       if (socket === activeSocket) socket = null;
@@ -58,6 +84,8 @@ export function connectTelemetry(
   return () => {
     stopped = true;
     if (retryTimer) clearTimeout(retryTimer);
+    if (connectTimer) clearTimeout(connectTimer);
+    if (watchdog) clearInterval(watchdog);
     stopSource?.();
     stopSource = null;
     socket?.close();
@@ -75,8 +103,8 @@ function isHeatMap(value: unknown): value is HeatMap {
 }
 
 export async function getStatistics(period: Period, timeZone = getTimeZone()): Promise<Statistics> {
-  const url = `${getApiBaseUrl()}/api/v1/statistics/${period}?zone=${encodeURIComponent(timeZone)}`;
-  const response = await fetch(url);
+  const url = `${getApiBaseUrl()}/api/v1/statistics/${period}?zone=${encodeURIComponent(timeZone)}&dataset=demo`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error(`Statistics request failed (${response.status}).`);
   return (await response.json()) as Statistics;
 }
