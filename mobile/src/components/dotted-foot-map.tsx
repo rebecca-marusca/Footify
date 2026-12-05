@@ -10,8 +10,8 @@ type DotSample = Point & { weights: { sensorId: SensorId; weight: number }[] };
 const sensorPositions: Record<SensorId, Point> = {
   forefoot_medial: { x: 81, y: 89 },
   forefoot_lateral: { x: 45, y: 98 },
-  midfoot_medial: { x: 65, y: 148 },
-  midfoot_lateral: { x: 38, y: 148 },
+  midfoot_medial: { x: 66, y: 148 },
+  midfoot_lateral: { x: 41, y: 148 },
   heel: { x: 62, y: 218 },
 };
 const sensorOrder: SensorId[] = ['forefoot_medial', 'forefoot_lateral', 'midfoot_medial', 'midfoot_lateral', 'heel'];
@@ -114,5 +114,5 @@ const styles = StyleSheet.create({
   map: { width: '100%', maxWidth: 300, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, marginTop: 8 },
   footprint: { position: 'absolute', top: 0, left: 0, tintColor: AppColors.text, opacity: 0.14 },
   smallDot: { position: 'absolute' },
-  sensorDot: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.background },
+  sensorDot: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
 });

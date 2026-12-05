@@ -1,4 +1,5 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { AppColors } from '@/constants/app-colors';
 
 export { FootMap } from './dotted-foot-map';
@@ -8,8 +9,29 @@ export function ScreenHeader({ eyebrow, title, action }: { eyebrow: string; titl
 }
 
 export function BalanceRing({ score, size, strokeWidth }: { score: number; size: number; strokeWidth: number }) {
-  return <View accessibilityLabel={`Balance score ${score} out of 100`} style={[styles.ring, { width: size, height: size, borderRadius: size / 2, borderWidth: strokeWidth }]}>
-    <View style={[styles.ringGap, { width: Math.max(5, (100 - score) * 0.8), height: strokeWidth + 2, top: -strokeWidth, left: size / 2 - strokeWidth - 3 }]} />
+  const progress = Math.max(0, Math.min(100, score));
+  const center = size / 2;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  return <View accessibilityLabel={`Balance score ${score} out of 100`} style={[styles.ring, { width: size, height: size }]}>
+    <Svg width={size} height={size} style={styles.ringSvg}>
+      <Circle cx={center} cy={center} r={radius} fill="none" stroke={AppColors.surfaceRaised} strokeWidth={strokeWidth} />
+      <Circle
+        cx={center}
+        cy={center}
+        r={radius}
+        fill="none"
+        stroke={AppColors.accent}
+        strokeWidth={strokeWidth}
+        strokeDasharray={[circumference, circumference]}
+        strokeDashoffset={circumference * (1 - progress / 100)}
+        strokeLinecap="butt"
+        rotation={-90}
+        originX={center}
+        originY={center}
+      />
+    </Svg>
     <Text style={[styles.score, { fontSize: size * 0.31 }]}>{score}</Text><Text style={styles.outOf}>/ 100</Text>
   </View>;
 }
@@ -28,8 +50,8 @@ const styles = StyleSheet.create({
   title: { marginTop: 5, color: AppColors.text, fontWeight: '800', fontSize: 31, letterSpacing: -0.9 },
   action: { height: 47, width: 47, borderRadius: 24, backgroundColor: AppColors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   actionText: { fontSize: 24, color: AppColors.accent },
-  ring: { borderColor: AppColors.accent, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  ringGap: { position: 'absolute', backgroundColor: AppColors.surfaceRaised },
+  ring: { alignItems: 'center', justifyContent: 'center' },
+  ringSvg: { position: 'absolute', top: 0, left: 0 },
   score: { color: AppColors.text, fontWeight: '800', letterSpacing: -1 },
   outOf: { marginTop: -1, color: AppColors.muted, fontSize: 11 },
   legend: { flexDirection: 'row', alignItems: 'center', marginTop: 23, gap: 10 },
