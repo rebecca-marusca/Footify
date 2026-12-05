@@ -1,0 +1,93 @@
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { BalanceRing, BottomNavigation, FootMap, ScreenHeader } from '@/components/footify-ui';
+import { useTelemetry } from '@/hooks/use-telemetry';
+import type { MockScenario } from '@/telemetry/mock-sole-stream';
+import type { FootStatus } from '@/telemetry/types';
+
+const scenarios: MockScenario[] = ['balanced', 'heel heavy', 'forefoot heavy', 'overloaded'];
+
+function statusColor(status?: FootStatus) {
+  return status === 'balanced' ? '#A9D58A' : status === 'overloaded' ? '#F27653' : '#E3B66F';
+}
+
+export default function HomeScreen() {
+  const [scenario, setScenario] = useState<MockScenario>('balanced');
+  const { heatMap, connection, error } = useTelemetry(scenario);
+  const total = (heatMap?.left.totalGrams ?? 0) + (heatMap?.right.totalGrams ?? 0);
+  const leftShare = total > 0 ? Math.round((heatMap!.left.totalGrams / total) * 100) : 50;
+  const date = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase();
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScreenHeader eyebrow={date} title="Good morning." action="♧" />
+        <View style={styles.connection}>
+          <Text style={styles.bluetooth}>ᛒ</Text>
+          <Text style={styles.connectionText}>Demo stream {connection}</Text>
+          <Text style={styles.demoBadge}>MOCK</Text>
+        </View>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <View style={styles.mapCard}>
+          <View style={styles.cardHeading}><Text style={styles.mapTitle}>Pressure map</Text><View style={styles.live}><Text style={styles.liveText}>{connection === 'connected' ? '● LIVE' : 'WAITING'}</Text></View></View>
+          <FootMap heatMap={heatMap} />
+          <View style={styles.statusRow}>
+            <View><Text style={styles.footLabel}>LEFT</Text><Text style={[styles.status, { color: statusColor(heatMap?.left.status) }]}>{heatMap?.left.status ?? '—'}</Text></View>
+            <View><Text style={styles.footLabel}>RIGHT</Text><Text style={[styles.status, { color: statusColor(heatMap?.right.status) }]}>{heatMap?.right.status ?? '—'}</Text></View>
+          </View>
+          <View style={styles.legend}><Text style={styles.legendText}>None</Text><View style={styles.gradient} /><Text style={styles.legendText}>High</Text></View>
+        </View>
+        <View style={styles.scoreCard}>
+          {heatMap ? <BalanceRing score={Math.round(heatMap.balanceScore)} size={118} strokeWidth={9} /> : <Text style={styles.waiting}>— / 100</Text>}
+          <View style={styles.scoreDetails}>
+            <Text style={styles.scoreTitle}>Balance Score</Text>
+            <Text style={styles.muted}>Current session</Text>
+            {heatMap ? <Text style={styles.load}>{leftShare}% L   {100 - leftShare}% R</Text> : <Text style={styles.muted}>Waiting for readings</Text>}
+            <Text style={styles.muted}>100 = equal load over time</Text>
+          </View>
+        </View>
+        <View style={styles.scenarioCard}>
+          <Text style={styles.scenarioTitle}>Demo scenario</Text>
+          <View style={styles.scenarios}>{scenarios.map((option) => <Pressable key={option} onPress={() => setScenario(option)} style={[styles.scenario, scenario === option && styles.selectedScenario]}><Text style={[styles.scenarioText, scenario === option && styles.selectedScenarioText]}>{option}</Text></Pressable>)}</View>
+        </View>
+      </ScrollView>
+      <BottomNavigation active="home" />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#F4F6F2' },
+  content: { paddingHorizontal: 20, paddingBottom: 110, gap: 18 },
+  connection: { height: 50, borderRadius: 15, backgroundColor: '#E5EFE4', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 10 },
+  bluetooth: { color: '#2F8768', fontWeight: '800', fontSize: 18 },
+  connectionText: { color: '#39856B', fontWeight: '700', fontSize: 13 },
+  demoBadge: { marginLeft: 'auto', color: '#39856B', fontSize: 10, fontWeight: '800' },
+  error: { color: '#B44837', fontSize: 12 },
+  mapCard: { backgroundColor: '#0D2523', padding: 20, borderRadius: 28, minHeight: 445 },
+  cardHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  mapTitle: { color: '#F7FAF8', fontSize: 20, fontWeight: '800' },
+  live: { backgroundColor: '#275B42', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99 },
+  liveText: { color: '#AEDF94', fontWeight: '800', fontSize: 10, letterSpacing: .6 },
+  statusRow: { flexDirection: 'row', justifyContent: 'space-around', marginTop: -2 },
+  footLabel: { color: '#78908B', textAlign: 'center', fontSize: 9, fontWeight: '800', letterSpacing: 1.1 },
+  status: { marginTop: 5, fontSize: 13, fontWeight: '700', textTransform: 'capitalize' },
+  legend: { flexDirection: 'row', alignItems: 'center', marginTop: 23, gap: 10 },
+  legendText: { color: '#8CA19D', fontSize: 10 },
+  gradient: { height: 6, flex: 1, borderRadius: 99, backgroundColor: '#F8D95C' },
+  scoreCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 25, padding: 18, backgroundColor: '#FFFFFF', marginBottom: 8 },
+  waiting: { width: 118, textAlign: 'center', color: '#8A9893', fontSize: 20 },
+  scoreDetails: { marginLeft: 17, gap: 4, flex: 1 },
+  scoreTitle: { color: '#173531', fontSize: 18, fontWeight: '800' },
+  muted: { color: '#8A9893', fontSize: 12 },
+  load: { color: '#36534B', fontSize: 14, fontWeight: '800', marginTop: 2 },
+  scenarioCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, gap: 10 },
+  scenarioTitle: { color: '#173531', fontWeight: '800', fontSize: 14 },
+  scenarios: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  scenario: { borderRadius: 12, paddingVertical: 7, paddingHorizontal: 10, backgroundColor: '#E5EFE4' },
+  selectedScenario: { backgroundColor: '#287C5C' },
+  scenarioText: { color: '#36534B', textTransform: 'capitalize', fontSize: 12 },
+  selectedScenarioText: { color: '#FFFFFF' },
+});

@@ -40,6 +40,8 @@ build/Release
 # Dependency directories
 node_modules/
 jspm_packages/
+**/build/
+.gradle/
 
 # Snowpack dependency directory (https://snowpack.dev/)
 web_modules/
@@ -127,6 +129,7 @@ dist
 
 # Stores Visual Studio Code versions used for testing Visual Studio Code extensions
 .vscode-test
+.idea/
 
 # pnpm
 .pnpm-store
