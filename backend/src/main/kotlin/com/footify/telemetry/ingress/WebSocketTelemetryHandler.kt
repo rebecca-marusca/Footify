@@ -1,6 +1,7 @@
 package com.footify.telemetry.ingress
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.footify.analysis.AnalysisBridge
 import com.footify.telemetry.model.SensorPacket
 import com.footify.telemetry.service.TelemetryProcessingService
 import org.springframework.context.annotation.Configuration
@@ -23,6 +24,7 @@ import java.util.UUID
 class WebSocketTelemetryHandler(
     private val objectMapper: ObjectMapper,
     private val ingress: TelemetryIngressInterface,
+    private val analysis: AnalysisBridge? = null,
 ) : TextWebSocketHandler() {
     override fun afterConnectionEstablished(session: WebSocketSession) {
         session.attributes[UID_ATTRIBUTE] = session.attributes[UID_ATTRIBUTE] ?: "demo-user"
@@ -39,9 +41,16 @@ class WebSocketTelemetryHandler(
                     session.sendMessage(TextMessage(objectMapper.writeValueAsString(heatMap)))
                 }
             }
+            analysis?.onPacket(uid, sessionId, packet)
         } catch (_: Exception) {
             session.close(CloseStatus.BAD_DATA.withReason("Invalid telemetry packet"))
         }
+    }
+
+    override fun afterConnectionClosed(session: WebSocketSession, status: CloseStatus) {
+        val uid = session.attributes[UID_ATTRIBUTE] as? String ?: return
+        val sessionId = session.attributes[SESSION_ATTRIBUTE] as? String ?: return
+        analysis?.onClose(uid, sessionId)
     }
 
     companion object {
@@ -76,9 +85,10 @@ class WebSocketConfig(
     private val ingress: TelemetryIngressInterface,
     private val firebaseAuthProvider: ObjectProvider<FirebaseAuth>,
     private val environment: Environment,
+    private val analysis: AnalysisBridge,
 ) : WebSocketConfigurer {
     override fun registerWebSocketHandlers(registry: WebSocketHandlerRegistry) {
-        registry.addHandler(WebSocketTelemetryHandler(objectMapper, ingress), "/ws/telemetry")
+        registry.addHandler(WebSocketTelemetryHandler(objectMapper, ingress, analysis), "/ws/telemetry")
             .addInterceptors(FirebaseWebSocketHandshakeInterceptor(firebaseAuthProvider, environment))
             .setAllowedOriginPatterns("*")
     }

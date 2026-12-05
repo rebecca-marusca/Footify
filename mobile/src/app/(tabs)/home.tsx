@@ -1,14 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { BalanceRing, FootMap, PressureLegend, ScreenHeader } from '@/components/footify-ui';
 import { useTelemetry } from '@/hooks/use-telemetry';
 import { DemoSetup } from '@/components/demo-setup';
 import { AppColors } from '@/constants/app-colors';
+import { DEFAULT_MANUAL_LEVELS } from '@/telemetry/demo-core';
+import type { SimulationSetup } from '@/telemetry/demo-core';
 import type { MockScenario } from '@/telemetry/mock-sole-stream';
 import type { FootStatus } from '@/telemetry/types';
 
 const scenarios: MockScenario[] = ['balanced', 'heel heavy', 'forefoot heavy', 'overloaded'];
+const manualSimulation: SimulationSetup = { kind: 'manual', levels: DEFAULT_MANUAL_LEVELS };
 
 function statusColor(status?: FootStatus) {
   return status === 'balanced' ? '#A9D58A' : status === 'overloaded' ? AppColors.error : AppColors.accentSoft;
@@ -24,7 +27,8 @@ function getGreeting(): string {
 
 export default function HomeScreen() {
   const [scenario, setScenario] = useState<MockScenario>('balanced');
-  const demo = useTelemetry(scenario);
+  const scenarioSimulation = useMemo<SimulationSetup>(() => ({ kind: 'scenarios', legs: { left: scenario, right: scenario } }), [scenario]);
+  const demo = useTelemetry(scenarioSimulation, manualSimulation);
   const { heatMap, connection, error } = demo;
   const total = (heatMap?.left.totalGrams ?? 0) + (heatMap?.right.totalGrams ?? 0);
   const leftShare = total > 0 ? Math.round((heatMap!.left.totalGrams / total) * 100) : 50;

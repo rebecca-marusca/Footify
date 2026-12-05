@@ -34,14 +34,14 @@ The server returns `timestamp`, `left`, `right`, and `balanceScore`. Each foot h
 
 ## Current two-sensor mixed demo
 
-The current demo uses **one ESP32-C6 and two physical sensors**, mapped to two configurable positions in the paired ten-position packet. The other eight readings are deterministic synthetic values. The whole response is a simulated result, including balance and foot status. A future complete two-insole hardware setup is not implemented by this mixed demo.
+The current demo uses **one ESP32-C6 and two physical sensors**, mapped to two configurable positions in the paired ten-position packet. The other eight readings are deterministic synthetic values. The whole response is a simulated result, including balance and foot status. Full simulation offers independent leg scenarios or a separate manual mode with a level for every sensor. In a per-leg scenario, overloaded raises that leg's total load relative to the other leg. A future complete two-insole hardware setup is not implemented by this mixed demo.
 
 Service: `4fafc201-1fb5-459e-8fcc-c5c9c331914b`. Read/notify characteristic: `1b9a473a-4493-4536-8b2b-9d4133488256`. The app scans by service UUID.
 
 | Profile | Payload | Length |
 | --- | --- | --- |
-| `main` | two unsigned 16-bit little-endian ADC readings | 4 bytes |
-| `hw` | unsigned 32-bit little-endian device timestamp, then two unsigned 16-bit little-endian ADC readings | 8 bytes |
+| `main` (legacy) | two unsigned 16-bit little-endian ADC readings | 4 bytes |
+| `hw` (current) | unsigned 32-bit little-endian device timestamp, then two unsigned 16-bit little-endian ADC readings | 8 bytes |
 
 Sensor order is firmware ADC order. Foot/position assignments are app setup, not decoded hardware fields. Neither format contains gram calibration. The app retains the unsigned device tick verbatim (it may wrap/reset), and uses phone monotonic receipt time for freshness.
 
@@ -63,7 +63,7 @@ Mixed packets append `source` metadata:
 
 The backend echoes `source` on each heat map. Full simulation uses `{"mode":"simulation"}`; omitted metadata retains the legacy real-data interpretation. Source mode cannot change within a WebSocket connection. Mixed metadata requires two distinct configured positions and physical receipt age below 3 seconds relative to the packet timestamp.
 
-For compatibility, the evaluator input still uses `rawGrams` and the response uses `grams`, but in `mixed`/`simulation` mode these are **demo-scale values, not measured grams**. Each physical ADC reading is mapped as `clamp((raw - released) / (pressed - released), 0, 1) * 5000`. Equal reference endpoints are invalid. The app composes packets at 10 Hz while tracking the physical receipt time independently; it pauses when disconnected, backgrounded, or stale. Main firmware suppresses unchanged samples, which may legitimately trigger the stale indicator.
+For compatibility, the evaluator input still uses `rawGrams` and the response uses `grams`, but in `mixed`/`simulation` mode these are **demo-scale values, not measured grams**. Each physical ADC reading is mapped as `clamp((raw - released) / (pressed - released), 0, 1) * 5000`. Equal reference endpoints are invalid. The current HW firmware samples and notifies at about 10 Hz, including unchanged values. The app composes packets at 10 Hz while tracking the physical receipt time independently; it pauses when disconnected, backgrounded, or stale. Legacy Main firmware suppresses unchanged samples, which may legitimately trigger the stale indicator.
 
 Raw export is JSONL with `schemaVersion: 1`, `deviceId`, `firmwareProfile`, `receivedAt`, `receivedMonotonicMs`, optional `deviceTimestampMs`, and `rawAdc: [value0, value1]`. It contains no generated positions or model outputs. Monotonic time is relative to that phone runtime; `receivedAt` supplies the absolute receipt time. The share action is initiated by the user.
 
