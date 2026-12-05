@@ -17,6 +17,13 @@ footify:
     minimum-comparison-samples: 30
   firebase:
     enabled: false
+  # Python analysis server (server/run.py). The backend forwards telemetry to it in chunks and caches answers.
+  analysis:
+    enabled: true
+    base-url: ${FOOTIFY_ANALYSIS_URL:http://localhost:8000}
+    api-key: ${FOOTIFY_API_KEY:}
+    chunk-ms: 2000
+    cache-ttl-ms: 30000
 
 server:
   port: 8080

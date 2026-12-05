@@ -11,6 +11,31 @@ insole --BLE--> app (live heatmap, CoP, buffer) --HTTP/WebSocket--> server (feat
 * **Database:** [docs/DATABASE.md](docs/DATABASE.md)
 * **Clients:** [clients/footifyApi.ts](clients/footifyApi.ts) (React Native / web), [clients/footify_client.py](clients/footify_client.py)
 
+## With the Spring Boot backend (`backend/`)
+
+```
+app --WebSocket /ws/telemetry--> backend (live heat map + balance, 10 Hz) --2 s chunks--> server (analysis)
+app --GET /api/v1/analysis/*--> backend (memory + 30 s cache) --only on cache miss--> server
+```
+
+The app talks only to the backend. The backend draws the heat map itself and forwards the readings to this
+server in 2-second chunks. It caches the answers, so the server is never asked for the same data twice:
+
+| backend endpoint | source |
+|---|---|
+| `GET /api/v1/analysis/live` | backend memory: latest window, fatigue, alerts of the current recording |
+| `GET /api/v1/analysis/sessions` | server, cached 30 s |
+| `GET /api/v1/analysis/sessions/{id}/report` | server once, then cached for good (report is final) |
+| `GET /api/v1/analysis/sessions/{id}/windows` | server, cached 30 s |
+| `GET /api/v1/analysis/insights`, `POST .../insights/{id}/ack` | server, cached 30 s |
+| `GET /api/v1/analysis/health` | server, cached 5 min |
+
+A recording starts a server session on the first packet and ends it (full report) when the WebSocket closes.
+If this server isn't running, the heat map keeps working and the analysis endpoints return 503.
+Backend settings: `footify.analysis.*` in `backend/src/main/resources/application.yml` (`FOOTIFY_ANALYSIS_URL`).
+
+Start order: this server (`python run.py`, port 8000), then the backend (`gradlew.bat :backend:bootRun`, port 8080).
+
 ## Run it on the demo laptop (Windows)
 
 ```powershell
@@ -45,7 +70,11 @@ alerts and then the full report. Other scenarios: `walk`, `run`, `mixed` (standi
 .venv\Scripts\python -m pytest -q
 ```
 
-## The five AI implementations (`app/ai/`)
+## The five analysis modules (`app/ai/`)
+
+On this branch everything is **algorithmic**: biomechanical rules and statistics, no trained models and no
+external AI calls (`FOOTIFY_COACH_LLM` defaults to `off`). Trained models are a side project on the
+`training_ai` branch.
 
 All of them work on features extracted from 10-second windows (`features.py`): cadence, contact/swing
 time, variability, flight and double-support phases, left/right asymmetry, centre of pressure, regional load
@@ -91,7 +120,7 @@ Create users with their Firebase uid as `id` (`POST /users {"id": uid, ...}`) so
 | `FOOTIFY_API_KEY` | unset | require `X-API-Key` on requests |
 | `FOOTIFY_WINDOW_S` | 10 | analysis window length |
 | `FOOTIFY_BASELINE_SESSIONS` | 3 | sessions used for the automatic baseline |
-| `FOOTIFY_COACH_LLM` | auto | `auto` / `on` / `off` |
+| `FOOTIFY_COACH_LLM` | off | `off` / `auto` / `on` (optional Claude wording) |
 | `FOOTIFY_FIREBASE_CREDENTIALS` | unset | service-account JSON, turns on the Firestore mirror |
 | `FOOTIFY_FIREBASE` | auto | `auto` / `on` (application default credentials) / `off` |
 

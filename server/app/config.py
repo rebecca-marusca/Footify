@@ -33,7 +33,7 @@ RESAMPLE_HZ = float(os.getenv("FOOTIFY_RESAMPLE_HZ", "50"))   # uniform grid use
 BASELINE_SESSIONS = int(os.getenv("FOOTIFY_BASELINE_SESSIONS", "3"))
 
 # Optional LLM phrasing for coaching. Rule-based coaching always works without it.
-COACH_LLM = os.getenv("FOOTIFY_COACH_LLM", "auto")  # auto | on | off
+COACH_LLM = os.getenv("FOOTIFY_COACH_LLM", "off")  # off (algorithmic only) | auto | on
 COACH_MODEL = os.getenv("FOOTIFY_COACH_MODEL", "claude-opus-5-5")
 
 # Hybrid storage: mirror users/sessions/reports/insights to Firebase Firestore (SQLite stays the main DB).
