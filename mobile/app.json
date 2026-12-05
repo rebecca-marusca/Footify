@@ -9,7 +9,13 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.anonymous.footify"
+      "bundleIdentifier": "com.anonymous.footify",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Footify connects to the demo backend on your local network.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
     },
     "android": {
       "adaptiveIcon": {

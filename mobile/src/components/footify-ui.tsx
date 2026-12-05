@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { FootHeatMap, HeatMap, SensorId } from '@/telemetry/types';
 
 export function ScreenHeader({ eyebrow, title, action }: { eyebrow: string; title: string; action?: string }) {
   return <View style={styles.header}><View><Text style={styles.eyebrow}>{eyebrow}</Text><Text style={styles.title}>{title}</Text></View>{action ? <View style={styles.action}><Text style={styles.actionText}>{action}</Text></View> : null}</View>;
@@ -12,25 +13,32 @@ export function BalanceRing({ score, size, strokeWidth }: { score: number; size:
   </View>;
 }
 
-const pressureColors = ['#2C7F9B', '#38ABC0', '#65CDB1', '#D6D96B', '#F6BD58', '#F27653'];
-function PressureSpot({ heel = false }: { heel?: boolean }) {
-  const sizes = heel ? [35, 29, 23, 18, 12, 7] : [65, 53, 42, 31, 22, 12];
-  return <View style={[styles.spot, heel ? styles.heelSpot : styles.forefootSpot]}>{sizes.map((size, index) =>
-    <View key={index} style={{ position: 'absolute', width: size, height: size * (heel ? 1.2 : 0.8), borderRadius: size, backgroundColor: pressureColors[index] }} />
-  )}</View>;
-}
-function Foot({ right = false }: { right?: boolean }) {
+const sensorPositions: Record<SensorId, { top: number; left: number }> = {
+  heel: { top: 148, left: 24 },
+  midfoot_medial: { top: 91, left: 9 },
+  midfoot_lateral: { top: 91, left: 41 },
+  forefoot_medial: { top: 30, left: 9 },
+  forefoot_lateral: { top: 30, left: 41 },
+};
+const contactColors = { none: '#2C7F9B', low: '#65CDB1', medium: '#F6D76B', high: '#F27653' };
+
+function Foot({ right = false, data }: { right?: boolean; data?: FootHeatMap }) {
   return <View style={[styles.foot, right && styles.rightFoot]}>
     <View style={styles.toes}>{[13, 18, 23, 28, 33].map((height, index) =>
       <View key={index} style={[styles.toe, { height, width: 10 + index * 2, borderRadius: 12 }]}>
         <View style={[styles.toeCenter, { backgroundColor: index === 4 ? '#F3D468' : '#63CBB8' }]} />
       </View>
     )}</View>
-    <View style={styles.sole}><PressureSpot /><PressureSpot heel /></View>
+    <View style={styles.sole}>{data?.sensors.map((sensor) => {
+      const position = sensorPositions[sensor.sensorId as SensorId];
+      if (!position) return null;
+      return <View key={sensor.sensorId} accessibilityLabel={`${sensor.sensorId}: ${sensor.contact}, ${Math.round(sensor.grams)} grams`}
+        style={[styles.sensorSpot, position, { backgroundColor: contactColors[sensor.contact] }]} />;
+    })}</View>
   </View>;
 }
-export function FootMap() {
-  return <View style={styles.map} accessibilityLabel="Sample pressure map for left and right feet"><Foot /><Foot right /></View>;
+export function FootMap({ heatMap }: { heatMap?: HeatMap | null }) {
+  return <View style={styles.map} accessibilityLabel="Live pressure map for left and right feet"><Foot data={heatMap?.left} /><Foot right data={heatMap?.right} /></View>;
 }
 
 export function BottomNavigation({ active }: { active: 'home' | 'timeline' | 'profile' }) {
@@ -64,9 +72,7 @@ const styles = StyleSheet.create({
   toe: { backgroundColor: '#2C7F9B', borderWidth: 1, borderColor: '#6AB5C0', alignItems: 'center', justifyContent: 'center' },
   toeCenter: { width: 5, height: 9, borderRadius: 6 },
   sole: { width: 75, height: 190, marginTop: 4, backgroundColor: '#2C7F9B', borderWidth: 2, borderColor: '#67AEBB', borderTopLeftRadius: 31, borderTopRightRadius: 28, borderBottomLeftRadius: 27, borderBottomRightRadius: 26, transform: [{ rotate: '-7deg' }] },
-  spot: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  forefootSpot: { top: 13, left: 3, width: 65, height: 56 },
-  heelSpot: { bottom: 8, left: 18, width: 35, height: 38 },
+  sensorSpot: { position: 'absolute', width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#B9DDD0' },
   nav: { height: 82, position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: '#FFFFFF', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#EDF0ED', flexDirection: 'row', justifyContent: 'space-around', paddingTop: 12, paddingBottom: 14 },
   navItem: { width: 90, alignItems: 'center', gap: 3 },
   navIcon: { color: '#8C9994', fontSize: 23, lineHeight: 23 },

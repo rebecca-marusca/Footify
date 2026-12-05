@@ -26,7 +26,7 @@ BLE scanning and decoding belong to the phone client. The client sends one paire
 }
 ```
 
-Each foot must contain exactly five distinct, non-empty sensor IDs. `rawGrams` must be finite; valid values are clamped to 0–5,000 g for evaluation. Timestamps are ISO-8601 instants and `timeZone` is an IANA zone used to assign local calendar dates. Sequence numbers are non-negative and monotonic per device session.
+Each foot must contain exactly five distinct, non-empty sensor IDs. The demo IDs are `heel`, `midfoot_medial`, `midfoot_lateral`, `forefoot_medial`, and `forefoot_lateral`. `rawGrams` must be finite; valid values are clamped to 0–5,000 g for evaluation. Timestamps are ISO-8601 instants and `timeZone` is an IANA zone used to assign local calendar dates. Sequence numbers are non-negative and strictly increasing for each WebSocket connection. Timestamps must also increase on that connection.
 
 ## Live response
 
@@ -34,4 +34,10 @@ The server returns `timestamp`, `left`, `right`, and `balanceScore`. Each foot h
 
 ## Hardware values to fill from ESP32 firmware
 
-The phone-side config must supply the ESP32-C6 device name/filter, service UUID, characteristic UUID, reconnect policy, and binary decoder. Suggested binary v1 payload: version byte, unsigned 16-bit sequence, then ten unsigned 16-bit little-endian gram readings in a documented left-then-right sensor order. The actual UUIDs, device name, sensor order, and framing remain firmware-owned and must be confirmed before live BLE integration. These values are intentionally not embedded in the backend.
+There are **two ESP32-C6 BLE devices**, one per foot. The phone must identify each device's side, subscribe to five sensor readings from each, and combine a recent left and right reading into one `SensorPacket`. The backend accepts only paired packets; it does not scan for BLE devices or decode firmware bytes. If one sole is disconnected or stale, stop emitting pairs until both are current. Do not copy one sole's last value indefinitely.
+
+The phone-side config must supply the device name/filter, service and characteristic UUIDs, side-identity rule, sensor order, binary decoder, and reconnect policy from the actual firmware. Byte order, units, packet framing, and side-field location remain unconfirmed; do not assume a ten-sensor frame from one device. The mock source in `mobile/src/telemetry/mock-sole-stream.ts` produces the JSON contract without BLE and can be replaced by a two-device BLE source later.
+
+## Demo app connection
+
+Run the backend in its default `demo` profile. The Expo app reads `EXPO_PUBLIC_FOOTIFY_API_URL` from `mobile/.env.local`; set it to `http://<computer LAN IP>:8080` so a physical iPhone can reach it. The app derives `ws://<computer LAN IP>:8080/ws/telemetry` for live data and calls `/api/v1/statistics/{day|week|month}?zone=<IANA zone>` for history. `localhost` on the iPhone means the phone itself. Demo mode uses in-memory storage and does not require a Firebase token. Statistics appear after the backend's 60-second flush; the app refreshes every 15 seconds. Production authentication and Firestore require a separately configured deployment.
