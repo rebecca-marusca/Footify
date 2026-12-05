@@ -4,7 +4,7 @@ Data: PhysioNet "Gait in Parkinson's Disease" (gaitpdb). Each recording has 19 c
 sensors, 8 right sensors (vertical force, N), total left, total right, at 100 Hz. File names: GaPt03_01.txt
 (Pt = patient, Co = control; the part before "_" is the subject).
 
-We sum the 8 sensors into our hardware layout (heel + forefoot), resample to 50 Hz and run the SAME feature
+We sum the 8 sensors into our hardware layout (heel + forefoot), resample to 10 Hz and run the SAME feature
 extractor the server uses live, so a model trained here works on our insole's windows.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ import numpy as np
 from app.ai.features import numeric, resample, window_features
 from app.ai.layout import default_layout
 
-FS = 50.0
+FS = 10.0
 WINDOW_S = 10.0
 # gaitpdb sensor order per foot: 1 heel, 2-3 rear midfoot, 4-5 midfoot, 6-7 forefoot, 8 toes
 HEEL = [0, 1, 2]
