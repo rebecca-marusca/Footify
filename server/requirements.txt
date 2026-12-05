@@ -1,0 +1,8 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+numpy>=1.26
+httpx>=0.27
+# optional: Claude-phrased coaching (rule-based coaching works without it)
+anthropic>=0.80
+# tests
+pytest>=8
