@@ -40,7 +40,7 @@ A Windows checkout cannot run Xcode or install this native iOS build. A successf
 
 ## Use the demo
 
-1. Start in **Full simulation** to check the server connection. Choose a scenario independently for each leg, or use the equal-load and left/right-overloaded presets. Overloaded means that leg carries more total load; choosing it for one leg lowers the balance score. **Manual sensors** is a separate simulation mode with a 0–100% control for every sensor.
+1. Start in **Full simulation** to check the server connection. Choose a scenario independently for each leg, or use the equal-load and left/right-overloaded presets. A foot is marked overloaded when it carries at least 1.25 times the other foot's load; choosing the overloaded scenario for one leg raises that leg's load relative to the other. **Manual sensors** is a separate simulation mode with a 0–100% control for every sensor.
 2. Select **Connect hardware**. Keep the ESP32 advertising and the app in the foreground. This prototype connects to the first device advertising the configured service; keep only the intended prototype advertising nearby.
 3. Keep Device setup on **HW** for the firmware in this branch: timestamp plus two values (8 bytes). **Main** remains available for older 4-byte firmware. Then Apply setup.
 4. Assign each sensor to its intended demo position. Defaults are left heel and left forefoot-medial. The two assignments must differ.

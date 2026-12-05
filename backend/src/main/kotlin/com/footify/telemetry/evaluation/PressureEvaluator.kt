@@ -25,7 +25,29 @@ class PressureEvaluator(private val config: AppConfig) {
         require(packet.left.size == 5 && packet.right.size == 5) { "exactly five sensors per foot are required" }
         val left = evaluateFoot(FootSide.LEFT, FootReadings(FootSide.LEFT, packet.left))
         val right = evaluateFoot(FootSide.RIGHT, FootReadings(FootSide.RIGHT, packet.right))
-        return HeatMap(packet.timestamp.atZone(zone).toInstant(), left, right, balanceScore(leftImpulse, rightImpulse), packet.source)
+        val leftStatus = if (
+            left.totalGrams > right.totalGrams &&
+            left.totalGrams >= right.totalGrams * config.overloadRatio
+        ) {
+            FootStatus.OVERLOADED
+        } else {
+            left.status
+        }
+        val rightStatus = if (
+            right.totalGrams > left.totalGrams &&
+            right.totalGrams >= left.totalGrams * config.overloadRatio
+        ) {
+            FootStatus.OVERLOADED
+        } else {
+            right.status
+        }
+        return HeatMap(
+            packet.timestamp.atZone(zone).toInstant(),
+            left.copy(status = leftStatus),
+            right.copy(status = rightStatus),
+            balanceScore(leftImpulse, rightImpulse),
+            packet.source,
+        )
     }
 
     fun balanceScore(leftImpulse: Double, rightImpulse: Double): Double {
@@ -49,7 +71,6 @@ class PressureEvaluator(private val config: AppConfig) {
         val forefoot = sensors.filter { config.sensorRegions[it.sensorId] == SensorRegion.FOREFOOT }.sumOf { it.grams }
         val heelForefoot = heel + forefoot
         val status = when {
-            total >= config.overloadTotalGrams -> FootStatus.OVERLOADED
             heelForefoot > 0 && heel / heelForefoot >= config.dominanceRatio -> FootStatus.HEEL_HEAVY
             heelForefoot > 0 && forefoot / heelForefoot >= config.dominanceRatio -> FootStatus.FOREFOOT_HEAVY
             else -> FootStatus.BALANCED

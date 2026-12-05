@@ -40,12 +40,22 @@ test('mixed composition replaces exactly two assigned positions and is reproduci
 
 test('per-leg scenarios keep regional changes separate from balance and overload only the selected leg', () => {
   const t = Date.parse(frame.receivedAt);
+  const shorthand = simulationPacket('overloaded', 0, t, 'UTC');
+  const shorthandLeft = shorthand.left.reduce((sum, sensor) => sum + sensor.rawGrams, 0);
+  const shorthandRight = shorthand.right.reduce((sum, sensor) => sum + sensor.rawGrams, 0);
+  assert.ok(shorthandLeft >= shorthandRight * 1.25);
+
   const asymmetric = simulationPacket({ kind: 'scenarios', legs: { left: 'overloaded', right: 'balanced' } }, 0, t, 'UTC');
   const left = asymmetric.left.reduce((sum, sensor) => sum + sensor.rawGrams, 0);
   const right = asymmetric.right.reduce((sum, sensor) => sum + sensor.rawGrams, 0);
   assert.ok(left > 15000);
   assert.ok(right < 15000);
+  assert.ok(left >= right * 1.25);
   assert.ok(100 * (1 - Math.abs(left - right) / (left + right)) < 50);
+  const reverse = simulationPacket({ kind: 'scenarios', legs: { left: 'balanced', right: 'overloaded' } }, 0, t, 'UTC');
+  const reverseLeft = reverse.left.reduce((sum, sensor) => sum + sensor.rawGrams, 0);
+  const reverseRight = reverse.right.reduce((sum, sensor) => sum + sensor.rawGrams, 0);
+  assert.ok(reverseRight >= reverseLeft * 1.25);
   const heel = simulationPacket({ kind: 'scenarios', legs: { left: 'heel heavy', right: 'forefoot heavy' } }, 0, t, 'UTC');
   assert.equal(heel.left.reduce((sum, sensor) => sum + sensor.rawGrams, 0), heel.right.reduce((sum, sensor) => sum + sensor.rawGrams, 0));
   assert.ok(heel.left[0].rawGrams > heel.left[3].rawGrams);

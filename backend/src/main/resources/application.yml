@@ -7,7 +7,7 @@ spring:
 footify:
   app:
     max-sensor-grams: 5000
-    overload-total-grams: 15000
+    overload-ratio: 1.25
     dominance-ratio: 0.60
     sampling-hz: 10
     heat-map-hz: 10

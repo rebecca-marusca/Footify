@@ -2,10 +2,10 @@ const baseUrl = (process.env.FOOTIFY_TEST_BACKEND_URL || 'http://127.0.0.1:8080'
 const zone = 'Europe/Bucharest';
 const sensorIds = ['heel', 'midfoot_medial', 'midfoot_lateral', 'forefoot_medial', 'forefoot_lateral'];
 const scenarios = [
-  ['balanced', [2000, 900, 900, 1000, 1000]],
-  ['heel heavy', [3200, 300, 300, 200, 200]],
-  ['forefoot heavy', [200, 300, 300, 1600, 1600]],
-  ['overloaded', [5000, 5000, 5000, 2000, 2000]],
+  ['balanced', [2000, 900, 900, 1000, 1000], [2000, 900, 900, 1000, 1000]],
+  ['heel heavy', [3200, 300, 300, 200, 200], [3200, 300, 300, 200, 200]],
+  ['forefoot heavy', [200, 300, 300, 1600, 1600], [200, 300, 300, 1600, 1600]],
+  ['overloaded', [5000, 5000, 5000, 2000, 2000], [2000, 900, 900, 1000, 1000]],
 ];
 
 const wsUrl = `${baseUrl.replace(/^http/i, 'ws')}/ws/telemetry`;
@@ -20,10 +20,11 @@ const responses = await new Promise((resolve, reject) => {
   socket.onopen = () => {
     const start = Date.now() - 3900;
     let sequence = 0;
-    for (const [, grams] of scenarios) {
+    for (const [, leftGrams, rightGrams] of scenarios) {
       for (let frame = 0; frame < 10; frame++) {
-        const sensors = sensorIds.map((sensorId, index) => ({ sensorId, rawGrams: grams[index] }));
-        socket.send(JSON.stringify({ timestamp: new Date(start + sequence * 100).toISOString(), sequence, timeZone: zone, left: sensors, right: sensors, source: { mode: 'simulation' } }));
+        const left = sensorIds.map((sensorId, index) => ({ sensorId, rawGrams: leftGrams[index] }));
+        const right = sensorIds.map((sensorId, index) => ({ sensorId, rawGrams: rightGrams[index] }));
+        socket.send(JSON.stringify({ timestamp: new Date(start + sequence * 100).toISOString(), sequence, timeZone: zone, left, right, source: { mode: 'simulation' } }));
         sequence++;
       }
     }

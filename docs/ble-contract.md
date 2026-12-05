@@ -30,7 +30,7 @@ Each foot must contain exactly five distinct, non-empty sensor IDs. The demo IDs
 
 ## Live response
 
-The server returns `timestamp`, `left`, `right`, and `balanceScore`. Each foot has `side`, `sensors` (`sensorId`, `contact`, `rawGrams`, `grams`), `totalGrams`, and `status`. Contact strings are `none`, `low`, `medium`, `high`; foot status strings are `balanced`, `overloaded`, `heel heavy`, `forefoot heavy`.
+The server returns `timestamp`, `left`, `right`, and `balanceScore`. Each foot has `side`, `sensors` (`sensorId`, `contact`, `rawGrams`, `grams`), `totalGrams`, and `status`. Contact strings are `none`, `low`, `medium`, `high`; foot status strings are `balanced`, `overloaded`, `heel heavy`, `forefoot heavy`. `Overloaded` is assigned to the heavier foot when its total is at least 1.25 times the other foot's total; otherwise each foot is classified by heel-versus-forefoot dominance or as balanced.
 
 ## Current two-sensor mixed demo
 

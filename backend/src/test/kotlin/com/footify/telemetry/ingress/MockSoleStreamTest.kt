@@ -24,6 +24,9 @@ class MockSoleStreamTest {
             stream.replay(scenario, sessionId = "test-$scenario", count = 2, publish = { outputs.add(it); Unit })
             assertEquals(2, outputs.size)
             assertEquals(status, outputs.last().left.status)
+            if (scenario == MockScenario.OVERLOADED) {
+                assertEquals(FootStatus.BALANCED, outputs.last().right.status)
+            }
         }
     }
 }

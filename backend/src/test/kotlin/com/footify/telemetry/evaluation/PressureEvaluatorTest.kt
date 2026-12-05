@@ -28,9 +28,28 @@ class PressureEvaluatorTest {
         assertEquals(5_500.0, clamped.left.sensors.last().rawGrams)
     }
 
-    @Test fun `overload takes precedence over regional dominance`() {
-        val heat = evaluator.evaluate(packet(listOf(5_000.0, 5_000.0, 5_000.0, 0.0, 0.0)))
-        assertEquals(FootStatus.OVERLOADED, heat.left.status)
+    @Test fun `overload marks only the foot carrying at least twenty five percent more load`() {
+        val equalHighLoad = evaluator.evaluate(packet(
+            listOf(5_000.0, 5_000.0, 5_000.0, 2_000.0, 2_000.0),
+        ))
+        assertNotEquals(FootStatus.OVERLOADED, equalHighLoad.left.status)
+        assertNotEquals(FootStatus.OVERLOADED, equalHighLoad.right.status)
+
+        val belowThreshold = evaluator.evaluate(packet(List(5) { 240.0 }, List(5) { 200.0 }))
+        assertNotEquals(FootStatus.OVERLOADED, belowThreshold.left.status)
+        assertNotEquals(FootStatus.OVERLOADED, belowThreshold.right.status)
+
+        val atThreshold = evaluator.evaluate(packet(List(5) { 250.0 }, List(5) { 200.0 }))
+        assertEquals(FootStatus.OVERLOADED, atThreshold.left.status)
+        assertEquals(FootStatus.FOREFOOT_HEAVY, atThreshold.right.status)
+
+        val reversed = evaluator.evaluate(packet(List(5) { 200.0 }, List(5) { 250.0 }))
+        assertEquals(FootStatus.OVERLOADED, reversed.right.status)
+        assertNotEquals(FootStatus.OVERLOADED, reversed.left.status)
+
+        val empty = evaluator.evaluate(packet(List(5) { 0.0 }, List(5) { 0.0 }))
+        assertNotEquals(FootStatus.OVERLOADED, empty.left.status)
+        assertNotEquals(FootStatus.OVERLOADED, empty.right.status)
     }
 
     @Test fun `heel and forefoot dominance classify`() {

@@ -11,7 +11,7 @@ data class AppConfig(
     var lowContactMinGrams: Double = 50.0,
     var mediumContactMinGrams: Double = 1_000.0,
     var highContactMinGrams: Double = 2_500.0,
-    var overloadTotalGrams: Double = 15_000.0,
+    var overloadRatio: Double = 1.25,
     var dominanceRatio: Double = 0.60,
     var samplingHz: Int = 10,
     var heatMapHz: Int = 10,
@@ -31,7 +31,7 @@ data class AppConfig(
         require(maxSensorGrams > 0.0)
         require(lowContactMinGrams >= 0.0 && lowContactMinGrams < mediumContactMinGrams)
         require(mediumContactMinGrams < highContactMinGrams && highContactMinGrams <= maxSensorGrams)
-        require(overloadTotalGrams > 0.0)
+        require(overloadRatio.isFinite() && overloadRatio > 1.0)
         require(dominanceRatio in 0.5..1.0)
         require(samplingHz > 0 && heatMapHz > 0)
         require(flushIntervalMs > 0 && aggregationIntervalMs > 0 && maxIntegrationGapMs > 0)

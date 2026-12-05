@@ -72,10 +72,15 @@ const BASE: Record<DemoScenario, number[]> = {
 };
 
 export function simulationPacket(input: DemoScenario | SimulationSetup, sequence: number, timestamp: number, timeZone: string): SensorPacket {
-  const setup: SimulationSetup = typeof input === 'string' ? { kind: 'scenarios', legs: { left: input, right: input } } : input;
-  const readings = (side: FootSide) => SENSOR_IDS.map((sensorId, i) => ({ sensorId, rawGrams: setup.kind === 'manual'
-    ? Math.max(0, Math.min(100, setup.levels[side][sensorId])) * 50
-    : BASE[setup.legs[side]][i] }));
+  const setup: SimulationSetup = typeof input === 'string'
+    ? { kind: 'scenarios', legs: input === 'overloaded' ? { left: input, right: 'balanced' } : { left: input, right: input } }
+    : input;
+  const readings = (side: FootSide) => SENSOR_IDS.map((sensorId, i) => ({
+    sensorId,
+    rawGrams: setup.kind === 'manual'
+      ? Math.max(0, Math.min(100, setup.levels[side][sensorId])) * 50
+      : BASE[setup.legs[side]][i],
+  }));
   return {
     sequence, timestamp: new Date(timestamp).toISOString(), timeZone, source: { mode: 'simulation' },
     left: readings('left'), right: readings('right'),

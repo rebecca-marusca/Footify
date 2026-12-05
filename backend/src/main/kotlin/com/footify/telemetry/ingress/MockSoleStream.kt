@@ -47,6 +47,8 @@ class MockSoleStream(private val ingress: TelemetryIngressInterface) {
         val left = base.map { (it + wobble).coerceAtMost(5_000.0) }
         val right = when (scenario) {
             MockScenario.BALANCED -> base.map { (it + wobble).coerceAtMost(5_000.0) }
+            MockScenario.OVERLOADED -> listOf(2_000.0, 900.0, 900.0, 1_000.0, 1_000.0)
+                .map { (it + wobble).coerceAtMost(5_000.0) }
             else -> base.mapIndexed { i, value -> (max(0.0, value * if (i % 2 == 0) 0.92 else 1.08) + wobble).coerceAtMost(5_000.0) }
         }
         return left to right
