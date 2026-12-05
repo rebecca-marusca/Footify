@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { FootHeatMap, HeatMap, SensorId } from '@/telemetry/types';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ContactLevel, HeatMap, SensorId } from '@/telemetry/types';
 
 export function ScreenHeader({ eyebrow, title, action }: { eyebrow: string; title: string; action?: string }) {
   return <View style={styles.header}><View><Text style={styles.eyebrow}>{eyebrow}</Text><Text style={styles.title}>{title}</Text></View>{action ? <View style={styles.action}><Text style={styles.actionText}>{action}</Text></View> : null}</View>;
@@ -13,32 +13,30 @@ export function BalanceRing({ score, size, strokeWidth }: { score: number; size:
   </View>;
 }
 
-const sensorPositions: Record<SensorId, { top: number; left: number }> = {
-  heel: { top: 148, left: 24 },
-  midfoot_medial: { top: 91, left: 9 },
-  midfoot_lateral: { top: 91, left: 41 },
-  forefoot_medial: { top: 30, left: 9 },
-  forefoot_lateral: { top: 30, left: 41 },
+// Positions are measured in the exported 314 × 242 Figma frame.
+const sensorPositions: Record<SensorId, { x: number; y: number }> = {
+  heel: { x: 86, y: 198 },
+  midfoot_medial: { x: 76, y: 139 },
+  midfoot_lateral: { x: 111, y: 131 },
+  forefoot_medial: { x: 83, y: 90 },
+  forefoot_lateral: { x: 104, y: 87 },
 };
-const contactColors = { none: '#2C7F9B', low: '#65CDB1', medium: '#F6D76B', high: '#F27653' };
+const markerColors: Record<ContactLevel, string> = {
+  none: '#2C7F9B', low: '#65CDB1', medium: '#F6D76B', high: '#F27653',
+};
 
-function Foot({ right = false, data }: { right?: boolean; data?: FootHeatMap }) {
-  return <View style={[styles.foot, right && styles.rightFoot]}>
-    <View style={styles.toes}>{[13, 18, 23, 28, 33].map((height, index) =>
-      <View key={index} style={[styles.toe, { height, width: 10 + index * 2, borderRadius: 12 }]}>
-        <View style={[styles.toeCenter, { backgroundColor: index === 4 ? '#F3D468' : '#63CBB8' }]} />
-      </View>
-    )}</View>
-    <View style={styles.sole}>{data?.sensors.map((sensor) => {
+export function FootMap({ heatMap }: { heatMap?: HeatMap | null }) {
+  return <View style={styles.map} accessibilityLabel="Figma foot heatmap illustration with live sensor markers">
+    <Image source={require('../../assets/images/figma-foot-heatmaps.png')} style={styles.mapImage} resizeMode="contain" />
+    {heatMap && (['left', 'right'] as const).flatMap((side) => heatMap[side].sensors.map((sensor) => {
       const position = sensorPositions[sensor.sensorId as SensorId];
       if (!position) return null;
-      return <View key={sensor.sensorId} accessibilityLabel={`${sensor.sensorId}: ${sensor.contact}, ${Math.round(sensor.grams)} demo units`}
-        style={[styles.sensorSpot, position, { backgroundColor: contactColors[sensor.contact] }]} />;
-    })}</View>
+      const x = side === 'left' ? position.x : 314 - position.x;
+      return <View key={`${side}-${sensor.sensorId}`}
+        accessibilityLabel={`${side} ${sensor.sensorId}: ${sensor.contact}, ${Math.round(sensor.grams)} demo units`}
+        style={[styles.sensorMarker, { left: `${(x / 314) * 100}%`, top: `${(position.y / 242) * 100}%`, backgroundColor: markerColors[sensor.contact] }]} />;
+    }))}
   </View>;
-}
-export function FootMap({ heatMap }: { heatMap?: HeatMap | null }) {
-  return <View style={styles.map} accessibilityLabel="Simulated pressure map for left and right feet"><Foot data={heatMap?.left} /><Foot right data={heatMap?.right} /></View>;
 }
 
 export function BottomNavigation({ active }: { active: 'home' | 'timeline' | 'profile' }) {
@@ -65,14 +63,9 @@ const styles = StyleSheet.create({
   ringGap: { position: 'absolute', backgroundColor: '#E6EEE7' },
   score: { color: '#193A34', fontWeight: '800', letterSpacing: -1 },
   outOf: { marginTop: -1, color: '#8A9893', fontSize: 11 },
-  map: { height: 275, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', marginTop: 3 },
-  foot: { width: 100, height: 245, alignItems: 'center' },
-  rightFoot: { transform: [{ scaleX: -1 }] },
-  toes: { height: 43, width: 94, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  toe: { backgroundColor: '#2C7F9B', borderWidth: 1, borderColor: '#6AB5C0', alignItems: 'center', justifyContent: 'center' },
-  toeCenter: { width: 5, height: 9, borderRadius: 6 },
-  sole: { width: 75, height: 190, marginTop: 4, backgroundColor: '#2C7F9B', borderWidth: 2, borderColor: '#67AEBB', borderTopLeftRadius: 31, borderTopRightRadius: 28, borderBottomLeftRadius: 27, borderBottomRightRadius: 26, transform: [{ rotate: '-7deg' }] },
-  sensorSpot: { position: 'absolute', width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#B9DDD0' },
+  map: { width: '100%', aspectRatio: 314 / 242, alignSelf: 'center', marginTop: 12 },
+  mapImage: { width: '100%', height: '100%' },
+  sensorMarker: { position: 'absolute', width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: '#F4FAF4', marginLeft: -4.5, marginTop: -4.5 },
   nav: { height: 82, position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: '#FFFFFF', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#EDF0ED', flexDirection: 'row', justifyContent: 'space-around', paddingTop: 12, paddingBottom: 14 },
   navItem: { width: 90, alignItems: 'center', gap: 3 },
   navIcon: { color: '#8C9994', fontSize: 23, lineHeight: 23 },
