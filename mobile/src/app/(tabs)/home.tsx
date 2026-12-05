@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
 import { BalanceRing, FootMap, PressureLegend, ScreenHeader } from '@/components/footify-ui';
 import { useTelemetry } from '@/hooks/use-telemetry';
 import { DemoSetup } from '@/components/demo-setup';
@@ -39,26 +40,12 @@ export default function HomeScreen() {
 
   return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false}>
-        <ScreenHeader eyebrow={date} title={greeting} action="♧" />
+        <ScreenHeader eyebrow={date} title={greeting}/>
         <View style={styles.connection}>
-          <Text style={styles.bluetooth}>ᛒ</Text>
-          <Text style={styles.connectionText}>Backend: {connection}</Text>
-          <Text style={styles.demoBadge}>DEMO</Text>
+          <SymbolView name="bolt.horizontal" size={18} tintColor={AppColors.accent} />
+          <Text style={styles.connectionText}>Insoles: {connection}</Text>
+          <Text style={styles.demoBadge}>LIVE</Text>
         </View>
-        <View style={styles.scenarioCard}>
-          <Text style={styles.scenarioTitle}>{demo.mode === 'mixed' ? 'Mixed demo: 2 live sensors + 8 simulated' : 'Simulation: all 10 sensors generated'}</Text>
-          <Text style={styles.muted}>Balance, foot statuses, and history are simulated results. Values are demo units, not measured grams.</Text>
-          <View style={styles.scenarios}>{(['simulation', 'mixed'] as const).map(mode => <Pressable key={mode} accessibilityRole="button" onPress={() => demo.setMode(mode)} style={[styles.scenario, demo.mode === mode && styles.selectedScenario]}><Text style={[styles.scenarioText, demo.mode === mode && styles.selectedScenarioText]}>{mode === 'mixed' ? 'Connect hardware' : 'Full simulation'}</Text></Pressable>)}</View>
-          {demo.mode === 'mixed' && <>
-            <Text style={styles.scenarioTitle}>Bluetooth: {demo.bleState}</Text>
-            <Text style={styles.muted}>{!demo.foreground ? 'Paused while app is in background' : demo.bleMessage ?? (demo.fresh ? 'Receiving physical readings' : 'Waiting for sensor data')}</Text>
-            <Text style={styles.muted}>Raw ADC: {demo.fresh ? demo.raw?.rawAdc.join(' / ') : '— / —'}</Text>
-            {demo.raw && <Text style={styles.muted}>Device: {demo.raw.deviceId}</Text>}
-          </>}
-          <Pressable accessibilityRole="button" style={styles.scenario} onPress={() => void demo.exportCapture()}><Text style={styles.scenarioText}>Export raw physical readings ({demo.captureCount})</Text></Pressable>
-          {demo.captureError && <Text style={styles.error}>{demo.captureError}</Text>}
-        </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
         <View style={styles.mapCard}>
           <View style={styles.cardHeading}><Text style={styles.mapTitle}>Demo pressure map</Text><View style={styles.live}><Text style={styles.liveText}>{heatMap ? '● DEMO' : 'WAITING'}</Text></View></View>
           <FootMap heatMap={heatMap} />
@@ -77,6 +64,20 @@ export default function HomeScreen() {
             <Text style={styles.muted}>100 = equal load over time</Text>
           </View>
         </View>
+                <View style={styles.scenarioCard}>
+          <Text style={styles.scenarioTitle}>{demo.mode === 'mixed' ? 'Mixed demo: 2 live sensors + 8 simulated' : 'Simulation: all 10 sensors generated'}</Text>
+          <Text style={styles.muted}>Balance, foot statuses, and history are simulated results. Values are demo units, not measured grams.</Text>
+          <View style={styles.scenarios}>{(['simulation', 'mixed'] as const).map(mode => <Pressable key={mode} accessibilityRole="button" onPress={() => demo.setMode(mode)} style={[styles.scenario, demo.mode === mode && styles.selectedScenario]}><Text style={[styles.scenarioText, demo.mode === mode && styles.selectedScenarioText]}>{mode === 'mixed' ? 'Connect hardware' : 'Full simulation'}</Text></Pressable>)}</View>
+          {demo.mode === 'mixed' && <>
+            <Text style={styles.scenarioTitle}>Bluetooth: {demo.bleState}</Text>
+            <Text style={styles.muted}>{!demo.foreground ? 'Paused while app is in background' : demo.bleMessage ?? (demo.fresh ? 'Receiving physical readings' : 'Waiting for sensor data')}</Text>
+            <Text style={styles.muted}>Raw ADC: {demo.fresh ? demo.raw?.rawAdc.join(' / ') : '— / —'}</Text>
+            {demo.raw && <Text style={styles.muted}>Device: {demo.raw.deviceId}</Text>}
+          </>}
+          <Pressable accessibilityRole="button" style={styles.scenario} onPress={() => void demo.exportCapture()}><Text style={styles.scenarioText}>Export raw physical readings ({demo.captureCount})</Text></Pressable>
+          {demo.captureError && <Text style={styles.error}>{demo.captureError}</Text>}
+        </View>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
         {demo.mode === 'mixed' && <DemoSetup settings={demo.settings} apply={demo.applySettings} raw={demo.raw} fresh={demo.fresh} />}
         <View style={styles.scenarioCard}>
           <Text style={styles.scenarioTitle}>Demo scenario</Text>

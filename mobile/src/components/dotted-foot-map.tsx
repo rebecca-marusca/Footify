@@ -1,6 +1,7 @@
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { footDots } from './foot-dots';
+import { AppColors } from '@/constants/app-colors';
 import type { ContactLevel, FootHeatMap, FootSide, HeatMap, SensorId } from '@/telemetry/types';
 
 type Point = { x: number; y: number };
@@ -15,8 +16,8 @@ const sensorPositions: Record<SensorId, Point> = {
 };
 const sensorOrder: SensorId[] = ['forefoot_medial', 'forefoot_lateral', 'midfoot_medial', 'midfoot_lateral', 'heel'];
 const palette = [
-  [53, 123, 198], [57, 171, 212], [97, 204, 187],
-  [169, 219, 136], [243, 218, 101], [246, 168, 90], [241, 106, 85],
+  [63, 135, 205], [41, 188, 198], [55, 199, 139],
+  [199, 250, 49], [255, 211, 74], [255, 140, 58], [239, 70, 69],
 ] as const;
 
 function sensorPoint(side: FootSide, sensorId: SensorId): Point {
@@ -48,11 +49,16 @@ function pressureValue(contact: ContactLevel, grams: number) {
 }
 
 function pressureColor(value: number) {
+  if (value === 0) return AppColors.text;
   const position = Math.min(1, Math.max(0, value)) * (palette.length - 1);
   const index = Math.min(Math.floor(position), palette.length - 2);
   const blend = position - index;
   const rgb = palette[index].map((channel, i) => Math.round(channel + (palette[index + 1][i] - channel) * blend));
   return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+}
+
+function withAlpha(color: string, alpha: number) {
+  return color.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
 }
 
 function Foot({ side, data, width }: { side: FootSide; data?: FootHeatMap; width: number }) {
@@ -69,11 +75,13 @@ function Foot({ side, data, width }: { side: FootSide; data?: FootHeatMap; width
     <Image source={source} resizeMode="stretch" style={[styles.footprint, { width, height }]} />
     {dots[side].map((dot, index) => {
       const value = dot.weights.reduce((sum, influence) => sum + values[influence.sensorId] * influence.weight, 0);
+      const color = pressureColor(value);
       const diameter = 5.5 * scale;
       return <View key={index} style={[styles.smallDot, {
         left: (dot.x - 2.75) * scale, top: (dot.y - 2.75) * scale,
         width: diameter, height: diameter, borderRadius: diameter / 2,
-        backgroundColor: pressureColor(value), opacity: 0.5 + value * 0.5,
+        backgroundColor: color, opacity: value === 0 ? 0.3 : 0.55 + value * 0.45,
+        boxShadow: value > 0 ? `0px 0px ${8 * scale}px ${withAlpha(color, 0.6)}` : undefined,
       }]} />;
     })}
     {sensorOrder.map((sensorId) => {
@@ -84,6 +92,7 @@ function Foot({ side, data, width }: { side: FootSide; data?: FootHeatMap; width
         left: (point.x - 11) * scale, top: (point.y - 11) * scale,
         width: diameter, height: diameter, borderRadius: diameter / 2,
         borderColor: color, borderWidth: 3 * scale,
+        boxShadow: values[sensorId] > 0 ? `0px 0px ${12 * scale}px ${withAlpha(color, 0.75)}` : undefined,
       }]}>
         <View style={{ width: 10 * scale, height: 10 * scale, borderRadius: 5 * scale, backgroundColor: color }} />
       </View>;
@@ -103,7 +112,7 @@ export function FootMap({ heatMap }: { heatMap?: HeatMap | null }) {
 
 const styles = StyleSheet.create({
   map: { width: '100%', maxWidth: 300, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, marginTop: 8 },
-  footprint: { position: 'absolute', top: 0, left: 0, tintColor: '#1d1a1d' },
+  footprint: { position: 'absolute', top: 0, left: 0, tintColor: AppColors.text, opacity: 0.14 },
   smallDot: { position: 'absolute' },
-  sensorDot: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: '#010706' },
+  sensorDot: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.background },
 });

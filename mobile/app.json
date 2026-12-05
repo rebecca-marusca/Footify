@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "footify",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0E0D0F",
+    "backgroundColor": "#171619",
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.anonymous.footify",
@@ -20,7 +20,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0E0D0F",
+        "backgroundColor": "#171619",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -42,7 +42,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0E0D0F",
+          "backgroundColor": "#171619",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

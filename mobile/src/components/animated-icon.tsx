@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     height: 201,
     position: 'absolute',
     borderRadius: 101,
-    backgroundColor: 'rgba(198, 244, 50, 0.18)',
+    backgroundColor: 'rgba(199, 250, 49, 0.18)',
     shadowColor: AppColors.accent,
     shadowOpacity: 0.65,
     shadowRadius: 32,
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   },
   background: {
     borderRadius: 40,
-    experimental_backgroundImage: `linear-gradient(180deg, #E2F875, #A6D624)`,
+    experimental_backgroundImage: `linear-gradient(180deg, #E3FA8A, #A8D31F)`,
     width: 128,
     height: 128,
     position: 'absolute',
