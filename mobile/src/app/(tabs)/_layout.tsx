@@ -12,10 +12,6 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf="clock.arrow.trianglehead.counterclockwise.rotate.90" md="history" />
         <NativeTabs.Trigger.Label>Timeline</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="profile" contentStyle={{ backgroundColor: AppColors.background }}>
-        <NativeTabs.Trigger.Icon sf="person" md="person" />
-        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { getStatistics } from '@/telemetry/api';
 import type { Period, Statistics } from '@/telemetry/types';
 
-const PERIODS: Period[] = ['day', 'week', 'month'];
+const PERIODS: Period[] = ['week', 'month'];
 
 export function useStatistics() {
   const [statistics, setStatistics] = useState<Partial<Record<Period, Statistics>>>({});

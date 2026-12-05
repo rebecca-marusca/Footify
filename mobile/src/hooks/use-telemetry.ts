@@ -96,7 +96,7 @@ export function useTelemetry(scenarios: SimulationSetup, manual: SimulationSetup
   };
   return { heatMap: foreground && connection === 'connected' && (mode !== 'mixed' || fresh) ? heatMap : null,
     connection: foreground ? connection : 'disconnected', error, mode, setMode, settings, applySettings,
-    bleState: Platform.OS === 'web' ? 'error' : bleState,
+    bleState: Platform.OS === 'web' ? 'error' : mode === 'mixed' && foreground ? bleState : 'disconnected',
     bleMessage: Platform.OS === 'web' ? 'Use the rebuilt iPhone app for BLE.' : bleMessage,
     raw, fresh: foreground && fresh, foreground, captureCount, captureError, exportCapture };
 }

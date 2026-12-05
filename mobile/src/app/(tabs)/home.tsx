@@ -9,19 +9,25 @@ import { DemoSetup } from '@/components/demo-setup';
 import { AppColors } from '@/constants/app-colors';
 import { DEFAULT_MANUAL_LEVELS } from '@/telemetry/demo-core';
 import type { SimulationSetup } from '@/telemetry/demo-core';
+import type { BleStatus } from '@/telemetry/ble-source';
 import type { MockScenario } from '@/telemetry/mock-sole-stream';
-import type { FootStatus } from '@/telemetry/types';
 
 const scenarios: MockScenario[] = ['balanced', 'heel heavy', 'forefoot heavy', 'overloaded'];
 const manualSimulation: SimulationSetup = { kind: 'manual', levels: DEFAULT_MANUAL_LEVELS };
-
-function statusColor(status?: FootStatus) {
-  return status === 'balanced' ? '#A9D58A' : status === 'overloaded' ? AppColors.error : AppColors.accentSoft;
-}
+const bleStatusLabels: Record<BleStatus, string> = {
+  starting: 'Starting',
+  scanning: 'Scanning',
+  connecting: 'Connecting',
+  connected: 'Connected',
+  disconnected: 'Not connected',
+  off: 'Bluetooth off',
+  denied: 'Permission denied',
+  error: 'Unavailable',
+};
 
 function getGreeting(): string {
   const hour = new Date().getHours();
-  if (hour <= 5) return "Hello";
+  if (hour <= 5) return "Late night training?";
   if (hour > 5 && hour < 12) return "Good Morning";
   if (hour < 18) return "Good Afternoon";
   return "Good Evening";
@@ -35,7 +41,6 @@ export default function HomeScreen() {
   const analysis = useLiveAnalysis();
   const total = (heatMap?.left.totalGrams ?? 0) + (heatMap?.right.totalGrams ?? 0);
   const leftShare = total > 0 ? Math.round((heatMap!.left.totalGrams / total) * 100) : 50;
-  const date = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase();
   const [greeting, setGreeting] = useState(getGreeting());
 
   useEffect(() => {
@@ -47,26 +52,20 @@ export default function HomeScreen() {
 
   return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false}>
-        <ScreenHeader eyebrow={date} title={greeting}/>
+        <ScreenHeader title={greeting}/>
         <View style={styles.connection}>
           <SymbolView name="bolt.horizontal" size={18} tintColor={AppColors.accent} />
-          <Text style={styles.connectionText}>Insoles: {connection}</Text>
-          <Text style={styles.demoBadge}>LIVE</Text>
+          <Text style={styles.connectionText}>Insoles: {bleStatusLabels[demo.bleState]}</Text>
         </View>
         <View style={styles.mapCard}>
-          <View style={styles.cardHeading}><Text style={styles.mapTitle}>Demo pressure map</Text><View style={styles.live}><Text style={styles.liveText}>{heatMap ? '● DEMO' : 'WAITING'}</Text></View></View>
+          <View style={styles.cardHeading}><Text style={styles.mapTitle}>Pressure Map</Text><View style={styles.live}><Text style={styles.liveText}>{heatMap ? '● DEMO' : 'WAITING'}</Text></View></View>
           <FootMap heatMap={heatMap} />
-          <View style={styles.statusRow}>
-            <View><Text style={styles.footLabel}>LEFT</Text><Text style={[styles.status, { color: statusColor(heatMap?.left.status) }]}>{heatMap?.left.status ?? '—'}</Text></View>
-            <View><Text style={styles.footLabel}>RIGHT</Text><Text style={[styles.status, { color: statusColor(heatMap?.right.status) }]}>{heatMap?.right.status ?? '—'}</Text></View>
-          </View>
           <PressureLegend />
         </View>
         <View style={styles.scoreCard}>
           {heatMap ? <BalanceRing score={Math.round(heatMap.balanceScore)} size={118} strokeWidth={9} /> : <Text style={styles.waiting}>— / 100</Text>}
           <View style={styles.scoreDetails}>
-            <Text style={styles.scoreTitle}>Demo balance</Text>
-            <Text style={styles.muted}>Current connection · simulated</Text>
+            <Text style={styles.scoreTitle}>Balance Score</Text>
             {heatMap ? <Text style={styles.load}>{leftShare}% L   {100 - leftShare}% R</Text> : <Text style={styles.muted}>Waiting for readings</Text>}
             <Text style={styles.muted}>100 = equal load over time</Text>
           </View>
@@ -108,13 +107,10 @@ const styles = StyleSheet.create({
   mapTitle: { color: AppColors.text, fontSize: 20, fontWeight: '800' },
   live: { backgroundColor: AppColors.accentSurface, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99 },
   liveText: { color: AppColors.accentSoft, fontWeight: '800', fontSize: 10, letterSpacing: .6 },
-  statusRow: { width: '100%', maxWidth: 300, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-around', marginTop: 2 },
-  footLabel: { color: '#78908B', textAlign: 'center', fontSize: 9, fontWeight: '800', letterSpacing: 1.1 },
-  status: { marginTop: 5, fontSize: 13, fontWeight: '700', textTransform: 'capitalize' },
   scoreCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 25, padding: 18, backgroundColor: AppColors.surface, marginBottom: 8 },
   waiting: { width: 118, textAlign: 'center', color: AppColors.muted, fontSize: 20 },
   scoreDetails: { marginLeft: 17, gap: 4, flex: 1 },
-  scoreTitle: { color: AppColors.text, fontSize: 18, fontWeight: '800' },
+  scoreTitle: { color: AppColors.text, fontSize: 20, fontWeight: '800' },
   muted: { color: AppColors.muted, fontSize: 12 },
   load: { color: AppColors.accentSoft, fontSize: 14, fontWeight: '800', marginTop: 2 },
   scenarioCard: { backgroundColor: AppColors.surface, borderRadius: 20, padding: 16, gap: 10 },

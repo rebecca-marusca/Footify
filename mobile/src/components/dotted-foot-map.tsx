@@ -1,8 +1,8 @@
-import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { footDots } from './foot-dots';
 import { AppColors } from '@/constants/app-colors';
-import type { ContactLevel, FootHeatMap, FootSide, HeatMap, SensorId } from '@/telemetry/types';
+import type { ContactLevel, FootHeatMap, FootSide, FootStatus, HeatMap, SensorId } from '@/telemetry/types';
 
 type Point = { x: number; y: number };
 type DotSample = Point & { weights: { sensorId: SensorId; weight: number }[] };
@@ -41,6 +41,12 @@ const dots: Record<FootSide, DotSample[]> = {
   left: makeDotSamples('left'),
   right: makeDotSamples('right'),
 };
+const statusSpacing = 12;
+const statusLineHeight = 16;
+
+function statusColor(status?: FootStatus) {
+  return status === 'balanced' ? '#A9D58A' : status === 'overloaded' ? AppColors.error : AppColors.accentSoft;
+}
 
 function pressureValue(contact: ContactLevel, grams: number) {
   if (contact === 'none') return 0;
@@ -104,14 +110,23 @@ export function FootMap({ heatMap }: { heatMap?: HeatMap | null }) {
   const { width: screenWidth } = useWindowDimensions();
   const availableWidth = Math.min(300, screenWidth - 80);
   const footWidth = Math.min(120, Math.max(0, (availableWidth - 28) / 2));
-  return <View style={[styles.map, { height: footWidth * 250 / 120 }]} accessibilityLabel="Dotted pressure map for left and right feet">
-    <Foot side="left" data={heatMap?.left} width={footWidth} />
-    <Foot side="right" data={heatMap?.right} width={footWidth} />
+  const footHeight = footWidth * 250 / 120;
+  return <View style={[styles.map, { height: footHeight + statusSpacing + statusLineHeight }]} accessibilityLabel="Dotted pressure map for left and right feet">
+    <View style={[styles.footColumn, { width: footWidth }]}>
+      <Foot side="left" data={heatMap?.left} width={footWidth} />
+      <Text style={[styles.status, { color: statusColor(heatMap?.left.status) }]}>{heatMap?.left.status ?? '—'}</Text>
+    </View>
+    <View style={[styles.footColumn, { width: footWidth }]}>
+      <Foot side="right" data={heatMap?.right} width={footWidth} />
+      <Text style={[styles.status, { color: statusColor(heatMap?.right.status) }]}>{heatMap?.right.status ?? '—'}</Text>
+    </View>
   </View>;
 }
 
 const styles = StyleSheet.create({
   map: { width: '100%', maxWidth: 300, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, marginTop: 8 },
+  footColumn: { alignItems: 'center' },
+  status: { width: '100%', marginTop: statusSpacing, textAlign: 'center', fontSize: 13, lineHeight: statusLineHeight, fontWeight: '700', textTransform: 'capitalize' },
   footprint: { position: 'absolute', top: 0, left: 0, tintColor: AppColors.text, opacity: 0.14 },
   smallDot: { position: 'absolute' },
   sensorDot: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
