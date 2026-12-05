@@ -1,12 +1,12 @@
 import asyncio
 from ble import BleService
 from sensors import Sensors
-
+    
 
 class Main:
     def __init__(self):
         self._ble_service = BleService()
-        self._sensors = Sensors(pins=[1, 2])
+        self._sensors = Sensors(pins=[3,4])
 
     async def run(self) -> None:
         print("[Main] Starting loops...")
