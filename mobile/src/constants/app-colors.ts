@@ -1,0 +1,15 @@
+export const AppColors = {
+  background: '#0E0D0F',
+  surface: '#1C1B1F',
+  surfaceRaised: '#2A272B',
+  mapSurface: '#292629',
+  accent: '#C6F432',
+  accentStrong: '#A6D624',
+  accentSoft: '#DDF58A',
+  accentSurface: '#2D3A14',
+  text: '#F7F1EC',
+  muted: '#AEA5A0',
+  subtle: '#8E8581',
+  border: '#443A36',
+  error: '#FF8179',
+} as const;
