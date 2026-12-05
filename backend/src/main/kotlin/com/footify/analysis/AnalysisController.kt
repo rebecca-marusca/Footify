@@ -68,6 +68,26 @@ class AnalysisController(
         return client.post("/insights/$id/ack", null)
     }
 
+    /**
+     * Trained screening model (Parkinson's-like walking pattern). Result for an ended session never changes,
+     * so it is cached for good; for a session still recording it is reused for the normal cache time.
+     */
+    @GetMapping("/sessions/{id}/screening")
+    fun screening(@PathVariable id: String): JsonNode {
+        checkOwner(id)
+        screenings[id]?.let { return it }
+        val result = cached("/ai/sessions/$id/screening")
+        val ended = cached("/sessions/$id", props.cacheTtlMs).path("status").asText() == "ended"
+        if (ended && result.path("available").asBoolean()) screenings[id] = result
+        return result
+    }
+
+    /** Whether the server has the trained model loaded, plus its evaluation report. */
+    @GetMapping("/screening/model")
+    fun screeningModel(): JsonNode = cached("/ai/screening/model", props.cacheTtlMs * 10)
+
+    private val screenings = ConcurrentHashMap<String, JsonNode>()
+
     /** Long-term trends; changes at most once per session, so cached longer. */
     @GetMapping("/health")
     fun health(): JsonNode = cached("/ai/users/${AnalysisServerClient.enc(uid())}/health", props.cacheTtlMs * 10)

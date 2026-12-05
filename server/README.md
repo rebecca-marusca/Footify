@@ -29,6 +29,8 @@ server in 2-second chunks. It caches the answers, so the server is never asked f
 | `GET /api/v1/analysis/sessions/{id}/windows` | server, cached 30 s |
 | `GET /api/v1/analysis/insights`, `POST .../insights/{id}/ack` | server, cached 30 s |
 | `GET /api/v1/analysis/health` | server, cached 5 min |
+| `GET /api/v1/analysis/sessions/{id}/screening` | trained model (this branch); cached for good once the session ended |
+| `GET /api/v1/analysis/screening/model` | is the model loaded + its evaluation, cached 5 min |
 
 A recording starts a server session on the first packet and ends it (full report) when the WebSocket closes.
 If this server isn't running, the heat map keeps working and the analysis endpoints return 503.
