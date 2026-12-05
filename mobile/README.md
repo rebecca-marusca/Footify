@@ -1,6 +1,6 @@
 # Sole Signal iPhone demo
 
-One ESP32 supplies two physical ADC readings. The app maps them to two positions in a ten-position demo and generates the other eight. Kotlin supplies the heat map, statuses, balance score and isolated demo statistics. Python/AI is not required.
+One ESP32 supplies two physical ADC readings. The app maps them to two positions in a ten-position demo and generates the other eight. Kotlin supplies the heat map, statuses, balance score and isolated demo statistics. The Python analysis server (`server/`, `python run.py`) adds the **Gait analysis** card on Home (activity, cadence, load split, alerts, every 10 s) and the **Last session analysis** card in Timeline (report after you leave Home). It is rule-based, not trained AI. Without it the heat map still works and the cards say the server is offline.
 
 All mixed and simulated results are demonstration values, not measured grams or a measured whole-foot balance assessment.
 

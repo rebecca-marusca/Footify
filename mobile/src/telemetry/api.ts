@@ -1,5 +1,5 @@
 import { getApiBaseUrl, getTelemetryWebSocketUrl, getTimeZone } from './config.ts';
-import type { HeatMap, Period, Statistics, TelemetrySource } from './types.ts';
+import type { AnalysisLive, AnalysisReport, AnalysisSession, HeatMap, Period, Statistics, TelemetrySource } from './types.ts';
 
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected';
 
@@ -107,4 +107,24 @@ export async function getStatistics(period: Period, timeZone = getTimeZone()): P
   const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error(`Statistics request failed (${response.status}).`);
   return (await response.json()) as Statistics;
+}
+
+async function getJson<T>(path: string, what: string): Promise<T> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, { signal: AbortSignal.timeout(10000) });
+  if (response.status === 503) throw new Error('Analysis server offline.');
+  if (!response.ok) throw new Error(`${what} request failed (${response.status}).`);
+  return (await response.json()) as T;
+}
+
+/** Latest analysis of the current recording. Answered from backend memory, cheap to poll. */
+export function getLiveAnalysis(): Promise<AnalysisLive> {
+  return getJson<AnalysisLive>('/api/v1/analysis/live', 'Live analysis');
+}
+
+export function getAnalysisSessions(limit = 5): Promise<AnalysisSession[]> {
+  return getJson<AnalysisSession[]>(`/api/v1/analysis/sessions?limit=${limit}`, 'Sessions');
+}
+
+export function getSessionReport(sessionId: string): Promise<AnalysisReport> {
+  return getJson<AnalysisReport>(`/api/v1/analysis/sessions/${encodeURIComponent(sessionId)}/report`, 'Session report');
 }

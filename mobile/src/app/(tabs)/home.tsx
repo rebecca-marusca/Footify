@@ -3,6 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { BalanceRing, FootMap, PressureLegend, ScreenHeader } from '@/components/footify-ui';
 import { useTelemetry } from '@/hooks/use-telemetry';
+import { useLiveAnalysis } from '@/hooks/use-analysis';
+import { LiveAnalysisCard } from '@/components/analysis-card';
 import { DemoSetup } from '@/components/demo-setup';
 import { AppColors } from '@/constants/app-colors';
 import { DEFAULT_MANUAL_LEVELS } from '@/telemetry/demo-core';
@@ -30,6 +32,7 @@ export default function HomeScreen() {
   const scenarioSimulation = useMemo<SimulationSetup>(() => ({ kind: 'scenarios', legs: { left: scenario, right: scenario } }), [scenario]);
   const demo = useTelemetry(scenarioSimulation, manualSimulation);
   const { heatMap, connection, error } = demo;
+  const analysis = useLiveAnalysis();
   const total = (heatMap?.left.totalGrams ?? 0) + (heatMap?.right.totalGrams ?? 0);
   const leftShare = total > 0 ? Math.round((heatMap!.left.totalGrams / total) * 100) : 50;
   const date = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase();
@@ -68,7 +71,8 @@ export default function HomeScreen() {
             <Text style={styles.muted}>100 = equal load over time</Text>
           </View>
         </View>
-                <View style={styles.scenarioCard}>
+        <LiveAnalysisCard live={analysis.live} error={analysis.error} />
+        <View style={styles.scenarioCard}>
           <Text style={styles.scenarioTitle}>{demo.mode === 'mixed' ? 'Mixed demo: 2 live sensors + 8 simulated' : 'Simulation: all 10 sensors generated'}</Text>
           <Text style={styles.muted}>Balance, foot statuses, and history are simulated results. Values are demo units, not measured grams.</Text>
           <View style={styles.scenarios}>{(['simulation', 'mixed'] as const).map(mode => <Pressable key={mode} accessibilityRole="button" onPress={() => demo.setMode(mode)} style={[styles.scenario, demo.mode === mode && styles.selectedScenario]}><Text style={[styles.scenarioText, demo.mode === mode && styles.selectedScenarioText]}>{mode === 'mixed' ? 'Connect hardware' : 'Full simulation'}</Text></Pressable>)}</View>

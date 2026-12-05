@@ -2,6 +2,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BalanceRing, ScreenHeader } from '@/components/footify-ui';
 import { useStatistics } from '@/hooks/use-statistics';
+import { useLatestReport } from '@/hooks/use-analysis';
+import { SessionReportCard } from '@/components/analysis-card';
 import { AppColors } from '@/constants/app-colors';
 import type { Period, Statistics } from '@/telemetry/types';
 
@@ -20,6 +22,7 @@ function trend(stat?: Statistics) {
 export default function TimelineScreen() {
   const { statistics, error } = useStatistics();
   const weekly = statistics.week;
+  const latest = useLatestReport();
 
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false}>
       <ScreenHeader eyebrow="SIMULATED RESULTS · NOT REAL MEASUREMENTS" title="Demo history" />
@@ -29,6 +32,7 @@ export default function TimelineScreen() {
         {weekly?.avgBalanceScore != null ? <BalanceRing score={Math.round(weekly.avgBalanceScore)} size={145} strokeWidth={9} /> : <Text style={styles.waiting}>— / 100</Text>}
         <View style={styles.summary}><Text style={styles.summaryTitle}>Weekly average</Text><Text style={styles.trend}>{trend(weekly)}</Text><Text style={styles.samples}>{weekly?.sampleCount ?? 0} paired samples</Text></View>
       </View>
+      <SessionReportCard report={latest.report} error={latest.error} />
       {periods.map(({ key, label }) => {
         const stat = statistics[key];
         return <View key={key} style={styles.periodCard}>
