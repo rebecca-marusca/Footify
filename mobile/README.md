@@ -40,9 +40,9 @@ A Windows checkout cannot run Xcode or install this native iOS build. A successf
 
 ## Use the demo
 
-1. Start in **Full simulation** to check the server connection and the four scenarios.
+1. Start in **Full simulation** to check the server connection. Choose a scenario independently for each leg, or use the equal-load and left/right-overloaded presets. Overloaded means that leg carries more total load; choosing it for one leg lowers the balance score. **Manual sensors** is a separate simulation mode with a 0–100% control for every sensor.
 2. Select **Connect hardware**. Keep the ESP32 advertising and the app in the foreground. This prototype connects to the first device advertising the configured service; keep only the intended prototype advertising nearby.
-3. In Device setup select **HW** for timestamp plus two values (8 bytes), or **Main** for two values (4 bytes), then Apply setup.
+3. Keep Device setup on **HW** for the firmware in this branch: timestamp plus two values (8 bytes). **Main** remains available for older 4-byte firmware. Then Apply setup.
 4. Assign each sensor to its intended demo position. Defaults are left heel and left forefoot-medial. The two assignments must differ.
 5. Release a sensor and capture its released reference, then press it and capture its pressed reference. Apply setup. Defaults are 0 and 4095; this scales values into the demo, not physical grams. Falling ADC under pressure is supported.
 6. Confirm both raw ADC values and the assigned displayed inputs respond. The other eight inputs follow the selected deterministic scenario.
@@ -51,7 +51,7 @@ A Windows checkout cannot run Xcode or install this native iOS build. A successf
 
 Settings survive navigation during the current app process; after a full app restart, reapply device assignments/references. Acquisition pauses on backgrounding or navigation away from the home screen. Returning starts a new WebSocket connection and demo balance accumulation.
 
-Three seconds without a physical notification pauses mixed telemetry. Disconnecting pauses immediately. Main firmware suppresses unchanged values, so it may pause even while still connected; pressing a sensor produces a new notification. Full simulation is an explicitly selected fallback, never an automatic replacement for missing hardware.
+Three seconds without a physical notification pauses mixed telemetry. Disconnecting pauses immediately. The current HW firmware sends each reading, including unchanged values, at about 10 Hz. Older Main firmware suppresses unchanged values and may pause even while connected. Full simulation is an explicitly selected fallback, never an automatic replacement for missing hardware.
 
 ## Automated checks
 

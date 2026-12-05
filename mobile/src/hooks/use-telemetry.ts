@@ -7,17 +7,17 @@ import { getTimeZone } from '@/telemetry/config';
 import { startBle } from '@/telemetry/ble-source';
 import type { BleStatus } from '@/telemetry/ble-source';
 import { DEFAULT_SETTINGS, isFresh, mixedPacket, simulationPacket, validateSettings } from '@/telemetry/demo-core';
-import type { DemoScenario, DemoSettings, RawFrame } from '@/telemetry/demo-core';
+import type { DemoSettings, RawFrame, SimulationSetup } from '@/telemetry/demo-core';
 import { exportRawCapture, recordRaw, rawCaptureCount } from '@/telemetry/raw-capture';
 import type { HeatMap } from '@/telemetry/types';
 
 let savedSettings: DemoSettings = DEFAULT_SETTINGS;
 
-export function useTelemetry(scenario: DemoScenario) {
+export function useTelemetry(scenarios: SimulationSetup, manual: SimulationSetup) {
   const [heatMap, setHeatMap] = useState<HeatMap | null>(null);
   const [connection, setConnection] = useState<ConnectionState>('connecting');
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<'simulation' | 'mixed'>('simulation');
+  const [mode, setMode] = useState<'simulation' | 'manual' | 'mixed'>('simulation');
   const [settings, setSettings] = useState(savedSettings);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const [bleState, setBleState] = useState<BleStatus>('disconnected');
@@ -27,6 +27,7 @@ export function useTelemetry(scenario: DemoScenario) {
   const [fresh, setFresh] = useState(false);
   const [captureCount, setCaptureCount] = useState(rawCaptureCount());
   const [captureError, setCaptureError] = useState<string | null>(null);
+  const simulation = mode === 'manual' ? manual : scenarios;
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', state => setForeground(state === 'active'));
@@ -69,20 +70,20 @@ export function useTelemetry(scenario: DemoScenario) {
         const tick = () => {
           timestamp = Math.max(Date.now(), timestamp + 1);
           const frame = latest.current;
-          const packet = mode === 'simulation'
-            ? simulationPacket(scenario, sequence, timestamp, getTimeZone())
-            : frame && mixedPacket(settings, frame, scenario, sequence, timestamp, performance.now(), getTimeZone());
+          const packet = mode !== 'mixed'
+            ? simulationPacket(simulation, sequence, timestamp, getTimeZone())
+            : frame && mixedPacket(settings, frame, scenarios, sequence, timestamp, performance.now(), getTimeZone());
           if (packet) { emit(packet); sequence++; }
         };
         tick();
         const timer = setInterval(tick, 100);
         return () => clearInterval(timer);
       } },
-      value => { if (mode === 'simulation' || isFresh(latest.current, performance.now())) setHeatMap(value); },
+      value => { if (mode !== 'mixed' || isFresh(latest.current, performance.now())) setHeatMap(value); },
       (state) => { setConnection(state); if (state === 'connected') setError(null); else setHeatMap(null); },
       setError,
     );
-  }, [scenario, mode, settings, foreground]);
+  }, [simulation, scenarios, mode, settings, foreground]);
 
   const applySettings = (value: DemoSettings) => {
     validateSettings(value);
@@ -93,7 +94,7 @@ export function useTelemetry(scenario: DemoScenario) {
     try { await exportRawCapture(); setCaptureError(null); }
     catch (cause) { setCaptureError(cause instanceof Error ? cause.message : 'Export failed'); }
   };
-  return { heatMap: foreground && connection === 'connected' && (mode === 'simulation' || fresh) ? heatMap : null,
+  return { heatMap: foreground && connection === 'connected' && (mode !== 'mixed' || fresh) ? heatMap : null,
     connection: foreground ? connection : 'disconnected', error, mode, setMode, settings, applySettings,
     bleState: Platform.OS === 'web' ? 'error' : bleState,
     bleMessage: Platform.OS === 'web' ? 'Use the rebuilt iPhone app for BLE.' : bleMessage,

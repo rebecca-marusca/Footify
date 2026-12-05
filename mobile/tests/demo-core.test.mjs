@@ -38,6 +38,32 @@ test('mixed composition replaces exactly two assigned positions and is reproduci
   assert.deepEqual(mixed, mixedPacket(DEFAULT_SETTINGS, frame, 'balanced', 1, t, 1100, 'UTC'));
 });
 
+test('per-leg scenarios keep regional changes separate from balance and overload only the selected leg', () => {
+  const t = Date.parse(frame.receivedAt);
+  const asymmetric = simulationPacket({ kind: 'scenarios', legs: { left: 'overloaded', right: 'balanced' } }, 0, t, 'UTC');
+  const left = asymmetric.left.reduce((sum, sensor) => sum + sensor.rawGrams, 0);
+  const right = asymmetric.right.reduce((sum, sensor) => sum + sensor.rawGrams, 0);
+  assert.ok(left > 15000);
+  assert.ok(right < 15000);
+  assert.ok(100 * (1 - Math.abs(left - right) / (left + right)) < 50);
+  const heel = simulationPacket({ kind: 'scenarios', legs: { left: 'heel heavy', right: 'forefoot heavy' } }, 0, t, 'UTC');
+  assert.equal(heel.left.reduce((sum, sensor) => sum + sensor.rawGrams, 0), heel.right.reduce((sum, sensor) => sum + sensor.rawGrams, 0));
+  assert.ok(heel.left[0].rawGrams > heel.left[3].rawGrams);
+  assert.ok(heel.right[0].rawGrams < heel.right[3].rawGrams);
+  const later = simulationPacket({ kind: 'scenarios', legs: { left: 'overloaded', right: 'balanced' } }, 137, t + 13_700, 'UTC');
+  assert.deepEqual(later.left, asymmetric.left);
+  assert.deepEqual(later.right, asymmetric.right);
+});
+
+test('manual levels control each sensor independently and can make balance approach zero', () => {
+  const levels = { left: { heel: 100, midfoot_medial: 100, midfoot_lateral: 100, forefoot_medial: 100, forefoot_lateral: 100 },
+    right: { heel: 0, midfoot_medial: 0, midfoot_lateral: 0, forefoot_medial: 0, forefoot_lateral: 0 } };
+  const packet = simulationPacket({ kind: 'manual', levels }, 0, Date.parse(frame.receivedAt), 'UTC');
+  assert.ok(packet.left.every(sensor => sensor.rawGrams === 5000));
+  assert.ok(packet.right.every(sensor => sensor.rawGrams === 0));
+  assert.equal(packet.source.mode, 'simulation');
+});
+
 test('freshness depends on actual receipt, never generated ticks or firmware clock rollover', () => {
   assert.equal(isFresh(frame, 3999), true);
   assert.equal(isFresh(frame, 4000), false);

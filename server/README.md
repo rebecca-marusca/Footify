@@ -126,10 +126,10 @@ Create users with their Firebase uid as `id` (`POST /users {"id": uid, ...}`) so
 
 ## Notes for the firmware
 
-The analysis needs a steady stream: **~50 Hz, every sample sent**. The current `hardware/` code reads once
-per second (`READ_INTERVAL_MS = 1000`) and skips unchanged values. That's fine for a heatmap, but too slow to
-detect steps, so lower the interval to ~20 ms and send every reading. The app timestamps frames on receipt;
-irregular timing is fine because the server resamples.
+The analysis needs a steady stream: **~50 Hz, every sample sent**. The current `hardware/` code reads
+about 10 times per second (`READ_INTERVAL_MS = 100`) and sends every reading. This works for the mixed
+heatmap demo but is still below the rate needed for reliable step analysis. The app timestamps frames on
+receipt; resampling cannot recover steps missed by the hardware.
 
 ## Layout
 

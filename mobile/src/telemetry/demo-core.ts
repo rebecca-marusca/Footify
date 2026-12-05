@@ -3,6 +3,15 @@ import type { FootSide, SensorId, SensorPacket } from './types.ts';
 
 export type FirmwareProfile = 'main' | 'hw';
 export type DemoScenario = 'balanced' | 'heel heavy' | 'forefoot heavy' | 'overloaded';
+export type SensorLevels = Record<SensorId, number>;
+export type SimulationSetup =
+  | { kind: 'scenarios'; legs: Record<FootSide, DemoScenario> }
+  | { kind: 'manual'; levels: Record<FootSide, SensorLevels> };
+export const DEFAULT_SIMULATION = { kind: 'scenarios', legs: { left: 'balanced', right: 'balanced' } } satisfies SimulationSetup;
+export const DEFAULT_MANUAL_LEVELS: Record<FootSide, SensorLevels> = {
+  left: { heel: 40, midfoot_medial: 20, midfoot_lateral: 20, forefoot_medial: 20, forefoot_lateral: 20 },
+  right: { heel: 40, midfoot_medial: 20, midfoot_lateral: 20, forefoot_medial: 20, forefoot_lateral: 20 },
+};
 export type Assignment = { side: FootSide; sensorId: SensorId; released: number; pressed: number };
 export type DemoSettings = { profile: FirmwareProfile; assignments: [Assignment, Assignment] };
 export const DEFAULT_SETTINGS: DemoSettings = {
@@ -57,17 +66,19 @@ export function demoScale(raw: number, assignment: Assignment) {
 
 const BASE: Record<DemoScenario, number[]> = {
   balanced: [2000, 900, 900, 1000, 1000],
-  'heel heavy': [3200, 300, 300, 200, 200],
-  'forefoot heavy': [200, 300, 300, 1600, 1600],
-  overloaded: [5000, 5000, 5000, 2000, 2000],
+  'heel heavy': [3600, 400, 400, 700, 700],
+  'forefoot heavy': [300, 400, 400, 2350, 2350],
+  overloaded: [4600, 3600, 3600, 3600, 3600],
 };
 
-export function simulationPacket(scenario: DemoScenario, sequence: number, timestamp: number, timeZone: string): SensorPacket {
-  const wobble = (sequence % 5) * 5;
+export function simulationPacket(input: DemoScenario | SimulationSetup, sequence: number, timestamp: number, timeZone: string): SensorPacket {
+  const setup: SimulationSetup = typeof input === 'string' ? { kind: 'scenarios', legs: { left: input, right: input } } : input;
+  const readings = (side: FootSide) => SENSOR_IDS.map((sensorId, i) => ({ sensorId, rawGrams: setup.kind === 'manual'
+    ? Math.max(0, Math.min(100, setup.levels[side][sensorId])) * 50
+    : BASE[setup.legs[side]][i] }));
   return {
     sequence, timestamp: new Date(timestamp).toISOString(), timeZone, source: { mode: 'simulation' },
-    left: SENSOR_IDS.map((sensorId, i) => ({ sensorId, rawGrams: Math.min(5000, BASE[scenario][i] + wobble) })),
-    right: SENSOR_IDS.map((sensorId, i) => ({ sensorId, rawGrams: Math.min(5000, BASE[scenario][i] * (scenario === 'balanced' ? 1 : i % 2 === 0 ? 0.92 : 1.08) + wobble) })),
+    left: readings('left'), right: readings('right'),
   };
 }
 
@@ -75,7 +86,7 @@ export function isFresh(frame: RawFrame | null, now: number) {
   return frame !== null && now >= frame.receivedMonotonicMs && now - frame.receivedMonotonicMs < STALE_MS;
 }
 
-export function mixedPacket(settings: DemoSettings, frame: RawFrame, scenario: DemoScenario, sequence: number, timestamp: number, monotonicNow: number, timeZone: string): SensorPacket | null {
+export function mixedPacket(settings: DemoSettings, frame: RawFrame, scenario: DemoScenario | SimulationSetup, sequence: number, timestamp: number, monotonicNow: number, timeZone: string): SensorPacket | null {
   validateSettings(settings);
   if (!isFresh(frame, monotonicNow)) return null;
   const packet = simulationPacket(scenario, sequence, timestamp, timeZone);
