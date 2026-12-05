@@ -10,13 +10,12 @@ PRESSURE_ALL_UUID = bluetooth.UUID("1b9a473a-4493-4536-8b2b-9d4133488256")
 
 
 class BleService:
-    __slots__ = ("_name", "_adv_interval_us", "_char", "_connected", "_last_values")
+    __slots__ = ("_name", "_adv_interval_us", "_char", "_connected")
 
     def __init__(self, name: str = "ESP32C6_Pressure", adv_interval_us: int = 250_000):
         self._name = name
         self._adv_interval_us = adv_interval_us
         self._connected = False
-        self._last_values = None
 
         ble = bluetooth.BLE()
         ble.active(True)
@@ -40,9 +39,16 @@ class BleService:
             print(f"[BLE] Skipped send (unchanged): {clamped}")
             return False
 
+<<<<<<< refs/remotes/origin/training_ai
         payload = self._build_payload(clamped)
         self._char.write(payload, send_update=True)
         print(f"[BLE] Sent values: {clamped} | bytes: {payload}")
+=======
+        timestamp_ms = time.ticks_ms()
+        payload = self._build_payload(clamped, timestamp_ms)
+        self._char.write(payload, send_update=True) #timestamp first, then values
+        print(f"[BLE] Sent timestamp: {timestamp_ms} ms | values: {clamped} | bytes: {payload}")
+>>>>>>> local
         return True
 
     async def loop_advertise(self) -> None:

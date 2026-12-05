@@ -7,3 +7,6 @@ data/
 # Firebase service-account keys
 firebase-key*.json
 *firebase-adminsdk*.json
+
+# training data / trained models (download / generate locally)
+data/gaitpdb/

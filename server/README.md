@@ -150,3 +150,19 @@ server/
   tests/                 end-to-end tests
   docs/                  API.md, DATABASE.md
 ```
+
+## Trained screening model (`training_ai` branch)
+
+`models/screening.joblib` is a random forest trained on PhysioNet's Parkinson's gait recordings (gaitpdb),
+reduced to our layout (heel + forefoot per foot) at 10 Hz. Subject-wise evaluation: balanced accuracy 0.742,
+ROC AUC 0.846 (165 subjects). Retrain with `tools/train_screening.py` or `notebooks/training_ai_colab.ipynb`.
+
+* Install: `.venv\Scripts\python -m pip install -r ml\requirements.txt`. **scikit-learn must be 1.6.1**, the
+  version the model was saved with (newer versions crash on it). Retraining with another version is fine.
+* `GET /api/v1/ai/sessions/{id}/screening` -> probability of a Parkinson's-like walking pattern, per-window
+  scores and a disclaimer. Only walking windows are scored and both insoles are needed. Features are rebuilt
+  from the raw frames at 10 Hz (the model's rate), not taken from the live 50 Hz pipeline.
+* `GET /api/v1/ai/screening/model` -> whether the model loaded, plus its evaluation report.
+* The model file is checked before loading: it may only contain scikit-learn/numpy objects.
+
+A screening hint, not a diagnosis.
