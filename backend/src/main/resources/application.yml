@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: footify-backend
+  profiles:
+    default: demo
+
+footify:
+  app:
+    max-sensor-grams: 5000
+    overload-total-grams: 15000
+    dominance-ratio: 0.60
+    sampling-hz: 10
+    heat-map-hz: 10
+    flush-interval-ms: 60000
+    aggregation-interval-ms: 900000
+    max-integration-gap-ms: 500
+    minimum-comparison-samples: 30
+  firebase:
+    enabled: false
+
+server:
+  port: 8080
