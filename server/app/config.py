@@ -35,3 +35,8 @@ BASELINE_SESSIONS = int(os.getenv("FOOTIFY_BASELINE_SESSIONS", "3"))
 # Optional LLM phrasing for coaching. Rule-based coaching always works without it.
 COACH_LLM = os.getenv("FOOTIFY_COACH_LLM", "auto")  # auto | on | off
 COACH_MODEL = os.getenv("FOOTIFY_COACH_MODEL", "claude-opus-5-5")
+
+# Hybrid storage: mirror users/sessions/reports/insights to Firebase Firestore (SQLite stays the main DB).
+FIREBASE = os.getenv("FOOTIFY_FIREBASE", "auto")  # auto (on if credentials are set) | on | off
+FIREBASE_CREDENTIALS = os.getenv("FOOTIFY_FIREBASE_CREDENTIALS", "")  # path to the service-account JSON
+FIREBASE_PROJECT = os.getenv("FOOTIFY_FIREBASE_PROJECT", "")

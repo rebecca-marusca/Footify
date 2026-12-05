@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from . import config, store
+from . import config, firebase_sync, store
 from .ai import anomaly, coaching, fatigue, gait, health
 from .ai.features import aggregate, calibrate, merge_frames, resample, window_features
 from .db import connect, dumps, now_iso, one, rows
@@ -280,7 +280,9 @@ async def end_session(session_id: str, audience: str | None = None, use_llm: boo
             store.add_insight(conn, user_id=ctx["user_id"], session_id=session_id, kind="coaching",
                               code="COACHING_SESSION", title="Your coaching feedback", message=result["message"],
                               data=result)
-    return await run_in_threadpool(report, session_id)
+    rep = await run_in_threadpool(report, session_id)
+    firebase_sync.session_report(rep)
+    return rep
 
 
 def coaching_context(conn: sqlite3.Connection, session_id: str) -> dict[str, Any]:

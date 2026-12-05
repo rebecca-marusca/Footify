@@ -182,3 +182,39 @@ default is heel + forefoot; medial/lateral features need sensors at different `x
 | `coverage` | 0..1 share of the window backed by real samples (BLE drop-outs lower it) |
 | `steps`, `duration_s`, `sides` | bookkeeping |
 | `gait_reason`, `gait_source` | why the gait class was chosen (`rules`, `model`, `rules+model`) |
+
+## Firebase mirror
+
+Hybrid storage: SQLite is the source of truth and holds the heavy time-series data. The server copies the
+display data to Firestore (`app/firebase_sync.py`) whenever it changes, so the app can read and listen with the
+Firebase SDK instead of polling the server. The app should **only read** these collections; writes go through
+the server API.
+
+| collection | doc id | written when | fields |
+|---|---|---|---|
+| `teams` | team id | team created | same as the `teams` table |
+| `users` | user id (use the Firebase uid) | user created / patched | same as the `users` table |
+| `sessions` | session id | created; again at `/end`; deleted with the session | `user_id, activity_type, title, notes, status, started_at, ended_at, sample_rate_hz, sides`; after `/end` also `duration_s, windows, detected_activity, gait, features, fatigue, fatigue_index, coaching, insight_ids` |
+| `insights` | insight id | every insight (live alerts arrive within ~1 s); `acknowledged` updated on ack | same as the `insights` table (`data` decoded) |
+
+Not mirrored: `raw_chunks`, `window_features`, `baselines`, `gait_labels`, `kv`. Use the server API for raw replay,
+per-window charts and the AI endpoints.
+
+Firestore cannot store arrays inside arrays, so any such value is stored as a JSON string. NaN becomes `null`.
+
+Typical app queries (add the composite indexes Firestore suggests the first time):
+
+```ts
+query(collection(db, "sessions"), where("user_id", "==", uid), orderBy("started_at", "desc"))
+query(collection(db, "insights"), where("user_id", "==", uid), where("acknowledged", "==", false))
+query(collection(db, "insights"), where("session_id", "==", sessionId))   // live alerts during a workout
+```
+
+Suggested security rules: users read their own docs; the server writes with the admin SDK, which bypasses rules.
+
+```
+match /users/{uid}     { allow read: if request.auth.uid == uid; }
+match /sessions/{id}   { allow read: if request.auth.uid == resource.data.user_id; }
+match /insights/{id}   { allow read: if request.auth.uid == resource.data.user_id; }
+match /teams/{id}      { allow read: if request.auth != null; }
+```

@@ -167,4 +167,9 @@ Receives every `insight` event for that user (notifications, coach dashboard).
 
 ## 5. Meta
 `GET /health` -> `{"status":"ok"}`, `GET /api/v1/info` -> window length, default layouts,
-whether LLM coaching is enabled, whether an API key is required.
+whether LLM coaching is enabled, whether an API key is required, Firebase mirror status.
+`POST /api/v1/firebase/resync` -> copies all existing data to Firestore, returns counts.
+
+## 6. Firebase
+Users, sessions (with reports) and insights are also mirrored to Firestore, so the app can read them with the
+Firebase SDK, including live alerts via `onSnapshot`. Layout: [DATABASE.md](DATABASE.md#firebase-mirror).

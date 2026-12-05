@@ -66,6 +66,22 @@ once (`ant auth login`, or put `ANTHROPIC_API_KEY=...` in `server/.env`) and set
 (`auto` turns it on when `ANTHROPIC_API_KEY` is set). The default model is `claude-opus-5-5`; change it with
 `FOOTIFY_COACH_MODEL`.
 
+## Firebase (hybrid storage)
+
+SQLite on the laptop stays the working database: raw frames, windows, baselines, the gait model. The server
+**mirrors what the app shows into Firestore**, so the app can read it directly with the Firebase SDK:
+`teams`, `users`, `sessions` (with the end-of-session report) and `insights`. See
+[docs/DATABASE.md](docs/DATABASE.md#firebase-mirror).
+
+1. Firebase console > Project settings > Service accounts > **Generate new private key**. Save it as
+   `server/firebase-key.json` (it is git-ignored, so never commit it).
+2. Put `FOOTIFY_FIREBASE_CREDENTIALS=firebase-key.json` in `server/.env` and restart. `GET /api/v1/info` shows
+   `"firebase": "enabled"`.
+3. Already have data? `POST /api/v1/firebase/resync` copies everything over.
+
+Writes happen in the background and never slow down or break the API. Without credentials the mirror is off.
+Create users with their Firebase uid as `id` (`POST /users {"id": uid, ...}`) so both sides share the ids.
+
 ## Configuration (`server/.env`, see `.env.example`)
 
 | variable | default | |
@@ -76,6 +92,8 @@ once (`ant auth login`, or put `ANTHROPIC_API_KEY=...` in `server/.env`) and set
 | `FOOTIFY_WINDOW_S` | 10 | analysis window length |
 | `FOOTIFY_BASELINE_SESSIONS` | 3 | sessions used for the automatic baseline |
 | `FOOTIFY_COACH_LLM` | auto | `auto` / `on` / `off` |
+| `FOOTIFY_FIREBASE_CREDENTIALS` | unset | service-account JSON, turns on the Firestore mirror |
+| `FOOTIFY_FIREBASE` | auto | `auto` / `on` (application default credentials) / `off` |
 
 ## Notes for the firmware
 
@@ -96,6 +114,7 @@ server/
     routers/live.py      WebSockets
     pipeline.py          chunk -> windows -> live AI -> end-of-session report
     store.py, db.py      SQLite access;  schema.sql  the schema
+    firebase_sync.py     mirror to Firestore (hybrid storage)
     ai/                  features + the five AI modules
   clients/               TypeScript + Python clients
   tools/                 synthetic data generator + simulator

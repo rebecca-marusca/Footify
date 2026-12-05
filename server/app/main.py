@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from . import config
+from . import config, firebase_sync
 from .ai.layout import DEFAULT_LAYOUTS
 from .db import init_db
 from .routers import ai, core, live
@@ -21,7 +21,9 @@ API_VERSION = "1.0.0"
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    firebase_sync.init()
     yield
+    firebase_sync.shutdown()
 
 
 app = FastAPI(
@@ -68,7 +70,14 @@ def info():
         "coaching_llm": _llm_enabled(),
         "default_layouts": DEFAULT_LAYOUTS,
         "auth": "X-API-Key" if config.API_KEY else None,
+        "firebase": firebase_sync.status(),
     }
+
+
+@app.post("/api/v1/firebase/resync", tags=["meta"])
+def firebase_resync():
+    """Copy all existing teams, users, sessions (with reports) and insights to Firestore."""
+    return firebase_sync.resync_all()
 
 
 app.include_router(core.router)

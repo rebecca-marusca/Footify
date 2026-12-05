@@ -6,7 +6,7 @@ from typing import Optional
 from fastapi import APIRouter, Query
 from starlette.concurrency import run_in_threadpool
 
-from .. import pipeline, store
+from .. import firebase_sync, pipeline, store
 from ..ai.features import merge_frames
 from ..db import connect, rows
 from ..models import ChunkIn, DeviceIn, EndSessionIn, SessionIn, TeamIn, UserIn, UserPatch
@@ -99,6 +99,7 @@ def ack_insight(insight_id: str):
         cur = conn.execute("UPDATE insights SET acknowledged=1 WHERE id=?", (insight_id,))
         if cur.rowcount == 0:
             raise store.NotFound(f"insight {insight_id} not found")
+    firebase_sync.insight_acked(insight_id)
     return {"id": insight_id, "acknowledged": True}
 
 
@@ -130,7 +131,9 @@ def get_session(session_id: str):
 def delete_session(session_id: str):
     with connect() as conn:
         store.get_session(conn, session_id)
+        insight_ids = [r["id"] for r in conn.execute("SELECT id FROM insights WHERE session_id=?", (session_id,))]
         conn.execute("DELETE FROM sessions WHERE id=?", (session_id,))
+    firebase_sync.session_deleted(session_id, insight_ids)
     return {"deleted": session_id}
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
+from . import firebase_sync
 from .ai.layout import default_layout, validate_layout
 from .db import dumps, new_id, now_iso, one, rows
 
@@ -17,7 +18,9 @@ class NotFound(Exception):
 def create_team(conn: sqlite3.Connection, name: str, sport: str | None) -> dict[str, Any]:
     tid = new_id()
     conn.execute("INSERT INTO teams(id, name, sport, created_at) VALUES (?,?,?,?)", (tid, name, sport, now_iso()))
-    return get_team(conn, tid)
+    team = get_team(conn, tid)
+    firebase_sync.team(team)
+    return team
 
 
 def get_team(conn: sqlite3.Connection, team_id: str) -> dict[str, Any]:
@@ -37,7 +40,9 @@ def create_user(conn: sqlite3.Connection, data: dict[str, Any]) -> dict[str, Any
         f"INSERT INTO users(id, {', '.join(cols)}, created_at) VALUES (?, {', '.join('?' * len(cols))}, ?)",
         (uid, *[data[k] for k in cols], now_iso()),
     )
-    return get_user(conn, uid)
+    user = get_user(conn, uid)
+    firebase_sync.user(user)
+    return user
 
 
 def update_user(conn: sqlite3.Connection, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -46,7 +51,9 @@ def update_user(conn: sqlite3.Connection, user_id: str, data: dict[str, Any]) ->
     if cols:
         conn.execute(f"UPDATE users SET {', '.join(f'{c}=?' for c in cols)} WHERE id=?",
                      (*[data[c] for c in cols], user_id))
-    return get_user(conn, user_id)
+    user = get_user(conn, user_id)
+    firebase_sync.user(user)
+    return user
 
 
 def get_user(conn: sqlite3.Connection, user_id: str) -> dict[str, Any]:
@@ -114,7 +121,9 @@ def create_session(conn: sqlite3.Connection, data: dict[str, Any]) -> dict[str, 
         (sid, user_id, data.get("activity_type") or "free", data.get("title"), "active", started,
          float(data.get("sample_rate_hz") or 50), dumps(cfg), data.get("notes"), now_iso()),
     )
-    return get_session(conn, sid)
+    session = get_session(conn, sid)
+    firebase_sync.session(session)
+    return session
 
 
 def get_session(conn: sqlite3.Connection, session_id: str) -> dict[str, Any]:
@@ -177,7 +186,9 @@ def add_insight(conn: sqlite3.Connection, *, user_id: str, kind: str, code: str,
         (iid, user_id, session_id, kind, severity, code, title, message,
          dumps(data) if data is not None else None, t_ms, now_iso()),
     )
-    return one(conn, "SELECT * FROM insights WHERE id=?", (iid,))  # type: ignore[return-value]
+    insight = one(conn, "SELECT * FROM insights WHERE id=?", (iid,))
+    firebase_sync.insight(insight)  # type: ignore[arg-type]
+    return insight  # type: ignore[return-value]
 
 
 def list_insights(conn: sqlite3.Connection, *, user_id: str | None = None, session_id: str | None = None,
