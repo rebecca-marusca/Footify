@@ -45,7 +45,7 @@ export function PressureLegend() {
 };
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 15, paddingBottom: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  header: { paddingTop: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   eyebrow: { color: AppColors.accentSoft, letterSpacing: 1.15, fontSize: 11, fontWeight: '800' },
   title: { marginTop: 5, color: AppColors.text, fontWeight: '800', fontSize: 31, letterSpacing: -0.9 },
   action: { height: 47, width: 47, borderRadius: 24, backgroundColor: AppColors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
