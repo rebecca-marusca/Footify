@@ -13,10 +13,19 @@ export type FootStatus = 'balanced' | 'overloaded' | 'heel heavy' | 'forefoot he
 export type Period = 'day' | 'week' | 'month' | 'year';
 
 export type SensorReading = { sensorId: SensorId; rawGrams: number };
+export type SourceMetadata = {
+  mode: 'real' | 'simulation' | 'mixed';
+  deviceId?: string;
+  firmwareProfile?: 'main' | 'hw';
+  receivedAt?: string;
+  deviceTimestampMs?: number;
+  physicalReadings?: { side: FootSide; sensorId: SensorId; rawAdc: number }[];
+};
 export type SensorPacket = {
   timestamp: string;
   sequence: number;
   timeZone: string;
+  source?: SourceMetadata;
   left: SensorReading[];
   right: SensorReading[];
 };
@@ -33,6 +42,7 @@ export type HeatMap = {
   left: FootHeatMap;
   right: FootHeatMap;
   balanceScore: number;
+  source?: SourceMetadata;
 };
 
 export type Statistics = {
@@ -43,6 +53,7 @@ export type Statistics = {
   improvementToLast: number | null;
   overview: string;
   sampleCount: number;
+  dataset: 'real' | 'demo';
 };
 
 export interface TelemetrySource {

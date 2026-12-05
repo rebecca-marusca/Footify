@@ -39,7 +39,9 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      ["react-native-ble-plx", { "bluetoothAlwaysPermission": "Footify connects to your insole to display the two live pressure sensors." }],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

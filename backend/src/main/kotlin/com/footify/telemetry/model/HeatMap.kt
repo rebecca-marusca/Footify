@@ -32,4 +32,5 @@ data class HeatMap(
     val left: FootHeatMap,
     val right: FootHeatMap,
     val balanceScore: Double,
+    val source: SourceMetadata = SourceMetadata(),
 )

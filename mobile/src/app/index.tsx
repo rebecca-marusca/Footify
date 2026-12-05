@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BalanceRing, BottomNavigation, FootMap, ScreenHeader } from '@/components/footify-ui';
 import { useTelemetry } from '@/hooks/use-telemetry';
+import { DemoSetup } from '@/components/demo-setup';
 import type { MockScenario } from '@/telemetry/mock-sole-stream';
 import type { FootStatus } from '@/telemetry/types';
 
@@ -15,7 +16,8 @@ function statusColor(status?: FootStatus) {
 
 export default function HomeScreen() {
   const [scenario, setScenario] = useState<MockScenario>('balanced');
-  const { heatMap, connection, error } = useTelemetry(scenario);
+  const demo = useTelemetry(scenario);
+  const { heatMap, connection, error } = demo;
   const total = (heatMap?.left.totalGrams ?? 0) + (heatMap?.right.totalGrams ?? 0);
   const leftShare = total > 0 ? Math.round((heatMap!.left.totalGrams / total) * 100) : 50;
   const date = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase();
@@ -26,12 +28,25 @@ export default function HomeScreen() {
         <ScreenHeader eyebrow={date} title="Good morning." action="♧" />
         <View style={styles.connection}>
           <Text style={styles.bluetooth}>ᛒ</Text>
-          <Text style={styles.connectionText}>Demo stream {connection}</Text>
-          <Text style={styles.demoBadge}>MOCK</Text>
+          <Text style={styles.connectionText}>Backend: {connection}</Text>
+          <Text style={styles.demoBadge}>DEMO</Text>
+        </View>
+        <View style={styles.scenarioCard}>
+          <Text style={styles.scenarioTitle}>{demo.mode === 'mixed' ? 'Mixed demo: 2 live sensors + 8 simulated' : 'Simulation: all 10 sensors generated'}</Text>
+          <Text style={styles.muted}>Balance, foot statuses, and history are simulated results. Values are demo units, not measured grams.</Text>
+          <View style={styles.scenarios}>{(['simulation', 'mixed'] as const).map(mode => <Pressable key={mode} accessibilityRole="button" onPress={() => demo.setMode(mode)} style={[styles.scenario, demo.mode === mode && styles.selectedScenario]}><Text style={[styles.scenarioText, demo.mode === mode && styles.selectedScenarioText]}>{mode === 'mixed' ? 'Connect hardware' : 'Full simulation'}</Text></Pressable>)}</View>
+          {demo.mode === 'mixed' && <>
+            <Text style={styles.scenarioTitle}>Bluetooth: {demo.bleState}</Text>
+            <Text style={styles.muted}>{!demo.foreground ? 'Paused while app is in background' : demo.bleMessage ?? (demo.fresh ? 'Receiving physical readings' : 'Waiting for sensor data')}</Text>
+            <Text style={styles.muted}>Raw ADC: {demo.fresh ? demo.raw?.rawAdc.join(' / ') : '— / —'}</Text>
+            {demo.raw && <Text style={styles.muted}>Device: {demo.raw.deviceId}</Text>}
+          </>}
+          <Pressable accessibilityRole="button" style={styles.scenario} onPress={() => void demo.exportCapture()}><Text style={styles.scenarioText}>Export raw physical readings ({demo.captureCount})</Text></Pressable>
+          {demo.captureError && <Text style={styles.error}>{demo.captureError}</Text>}
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <View style={styles.mapCard}>
-          <View style={styles.cardHeading}><Text style={styles.mapTitle}>Pressure map</Text><View style={styles.live}><Text style={styles.liveText}>{connection === 'connected' ? '● LIVE' : 'WAITING'}</Text></View></View>
+          <View style={styles.cardHeading}><Text style={styles.mapTitle}>Demo pressure map</Text><View style={styles.live}><Text style={styles.liveText}>{heatMap ? '● DEMO' : 'WAITING'}</Text></View></View>
           <FootMap heatMap={heatMap} />
           <View style={styles.statusRow}>
             <View><Text style={styles.footLabel}>LEFT</Text><Text style={[styles.status, { color: statusColor(heatMap?.left.status) }]}>{heatMap?.left.status ?? '—'}</Text></View>
@@ -42,12 +57,13 @@ export default function HomeScreen() {
         <View style={styles.scoreCard}>
           {heatMap ? <BalanceRing score={Math.round(heatMap.balanceScore)} size={118} strokeWidth={9} /> : <Text style={styles.waiting}>— / 100</Text>}
           <View style={styles.scoreDetails}>
-            <Text style={styles.scoreTitle}>Balance Score</Text>
-            <Text style={styles.muted}>Current session</Text>
+            <Text style={styles.scoreTitle}>Demo balance</Text>
+            <Text style={styles.muted}>Current connection · simulated</Text>
             {heatMap ? <Text style={styles.load}>{leftShare}% L   {100 - leftShare}% R</Text> : <Text style={styles.muted}>Waiting for readings</Text>}
             <Text style={styles.muted}>100 = equal load over time</Text>
           </View>
         </View>
+        {demo.mode === 'mixed' && <DemoSetup settings={demo.settings} apply={demo.applySettings} raw={demo.raw} fresh={demo.fresh} />}
         <View style={styles.scenarioCard}>
           <Text style={styles.scenarioTitle}>Demo scenario</Text>
           <View style={styles.scenarios}>{scenarios.map((option) => <Pressable key={option} onPress={() => setScenario(option)} style={[styles.scenario, scenario === option && styles.selectedScenario]}><Text style={[styles.scenarioText, scenario === option && styles.selectedScenarioText]}>{option}</Text></Pressable>)}</View>

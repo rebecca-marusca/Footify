@@ -10,6 +10,7 @@ import com.footify.telemetry.model.PeriodType
 import com.footify.telemetry.model.SensorPacket
 import com.footify.telemetry.model.Statistics
 import com.footify.telemetry.repository.TelemetryRepositoryInterface
+import com.footify.telemetry.repository.InMemoryTelemetryRepository
 import com.footify.telemetry.time.PeriodWindow
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
@@ -42,6 +43,7 @@ class TelemetryProcessingService(
     }
 
     private data class SessionState(
+        val sourceMode: String,
         val lock: Any = Any(),
         var previousAt: Instant? = null,
         var previousSequence: Long? = null,
@@ -54,12 +56,15 @@ class TelemetryProcessingService(
     )
 
     private val sessions = ConcurrentHashMap<String, SessionState>()
+    // Demo data never enters the real repository, including when Firestore is configured.
+    private val demoRepository = InMemoryTelemetryRepository()
 
     override fun accept(uid: String, sessionId: String, packet: SensorPacket, publish: (HeatMap) -> Unit) {
         require(uid.isNotBlank() && sessionId.isNotBlank()) { "uid and sessionId are required" }
         val key = "$uid/$sessionId"
-        val state = sessions.computeIfAbsent(key) { SessionState() }
+        val state = sessions.computeIfAbsent(key) { SessionState(sourceMode = packet.source.mode) }
         synchronized(state.lock) {
+            require(state.sourceMode == packet.source.mode) { "Source mode cannot change within a connection" }
             val lastSequence = state.previousSequence
             val lastTimestamp = state.previousAt
             require(lastSequence == null || packet.sequence > lastSequence) {
@@ -147,7 +152,8 @@ class TelemetryProcessingService(
                 }
             }
             pending.forEach { (accumulator, snapshot) ->
-                repository.replaceMinuteAndApplyDelta(uid, sessionId, snapshot)
+                val target = if (state.sourceMode == "real") repository else demoRepository
+                target.replaceMinuteAndApplyDelta(uid, sessionId, snapshot)
                 synchronized(state.lock) {
                     accumulator.lastPersistedSnapshot = snapshot
                     val isOlderMinute = accumulator.id.toLongOrNull()?.let {
@@ -168,11 +174,14 @@ class TelemetryProcessingService(
         today: LocalDate = LocalDate.now(zone),
         from: LocalDate? = null,
         to: LocalDate? = null,
+        dataset: String = "real",
     ): Statistics {
+        require(dataset in setOf("real", "demo")) { "dataset must be real or demo" }
+        val target = if (dataset == "demo") demoRepository else repository
         require((from == null) == (to == null)) { "from and to must be supplied together" }
         val window = if (from != null && to != null) PeriodWindow.explicit(from, to) else PeriodWindow.current(period, today)
-        val currentDays = repository.findDays(uid, window.start, window.endExclusive.minusDays(1))
-        val previousDays = repository.findDays(uid, window.previousStart, window.previousEndExclusive.minusDays(1))
+        val currentDays = target.findDays(uid, window.start, window.endExclusive.minusDays(1))
+        val previousDays = target.findDays(uid, window.previousStart, window.previousEndExclusive.minusDays(1))
         val current = aggregate(currentDays)
         val previous = aggregate(previousDays)
         val currentScore = scoreOrNull(current)
@@ -186,7 +195,7 @@ class TelemetryProcessingService(
             improvement == null -> "Balance score was ${currentScore.roundToInt()}% from ${current.sampleCount} paired samples; previous-period data is too sparse to compare."
             else -> "Balance score was ${currentScore.roundToInt()}%, ${if (improvement >= 0) "up" else "down"} ${kotlin.math.abs(improvement).roundToInt()} points from the previous period."
         }
-        return Statistics(period, window.startInstant(zone), window.endInstant(zone), currentScore, improvement, overview, current.sampleCount)
+        return Statistics(period, window.startInstant(zone), window.endInstant(zone), currentScore, improvement, overview, current.sampleCount, dataset)
     }
 
     private data class Totals(val left: Double, val right: Double, val sampleCount: Long)

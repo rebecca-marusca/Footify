@@ -3,6 +3,7 @@ package com.footify.telemetry.ingress
 import com.footify.telemetry.model.HeatMap
 import com.footify.telemetry.model.SensorPacket
 import com.footify.telemetry.model.SensorReading
+import com.footify.telemetry.model.SourceMetadata
 import org.springframework.stereotype.Component
 import java.time.Instant
 import java.util.UUID
@@ -30,6 +31,7 @@ class MockSoleStream(private val ingress: TelemetryIngressInterface) {
                 left = ids.zip(pair.first).map { (id, value) -> SensorReading(id, value) },
                 right = ids.zip(pair.second).map { (id, value) -> SensorReading(id, value) },
                 timeZone = "UTC",
+                source = SourceMetadata(mode = "simulation"),
             ), publish)
         }
     }
