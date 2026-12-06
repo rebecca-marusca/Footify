@@ -56,14 +56,13 @@ export function LiveAnalysisCard({ live, error, offline = false }: { live: Analy
   else if (current) status = `${current.activity} · ${Math.round(current.activity_conf * 100)}% sure`;
 
   return <View style={styles.card}>
-    <View style={styles.heading}><Text style={styles.title}>Gait analysis</Text><Text style={styles.badge}>ALGORITHMIC</Text></View>
+    <View style={styles.heading}><Text style={styles.title}>Gait analysis</Text></View>
     <Text style={styles.status}>{status}</Text>
     {current ? <Metrics features={current.features} /> : null}
     {fatigue?.available ? <Text style={styles.muted}>Fatigue: {fatigue.level ?? '—'} ({fmt(fatigue.index, 2)})</Text> : null}
     {alerts.slice(-2).reverse().map((alert) => <Insight key={alert.id} insight={alert} />)}
     {error ? <Text style={styles.error}>{error}</Text> : null}
-    <Text style={styles.footnote}>Updates every 10s of recording. Leave this screen to end the session and get its report in Timeline.</Text>
-  </View>;
+    </View>
 }
 
 /** Timeline screen: the end-of-session report of the latest recording. */

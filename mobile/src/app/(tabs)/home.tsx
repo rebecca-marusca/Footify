@@ -72,7 +72,7 @@ export default function HomeScreen() {
           {heatMap ? <BalanceRing score={Math.round(heatMap.balanceScore)} size={118} strokeWidth={9} /> : <Text style={styles.waiting}>OFFLINE</Text>}
           <View style={styles.scoreDetails}>
             <Text style={styles.scoreTitle}>Balance Score</Text>
-            {heatMap ? <Text style={styles.load}>{leftShare}% L   {100 - leftShare}% R</Text> : <Text style={styles.muted}>Waiting for hardware readings</Text>}
+            {heatMap ? <Text style={styles.load}>{leftShare}% L   {100 - leftShare}% R</Text> : <Text style={styles.muted}>Waiting for hardware readings...</Text>}
             <Text style={styles.muted}>{heatMap ? `${simulatedSensorCount} simulated · ${activeSensorCount} live sensors` : 'Updates from live insole sensor readings'}</Text>
           </View>
         </View>
