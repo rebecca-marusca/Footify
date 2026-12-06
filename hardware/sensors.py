@@ -1,7 +1,7 @@
 import time
 
 SENSORS_PINS = [3, 4]
-READ_INTERVAL_MS = 100
+READ_INTERVAL_MS = 300
 
 
 class Sensors:
