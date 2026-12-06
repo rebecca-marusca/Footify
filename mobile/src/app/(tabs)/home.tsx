@@ -5,7 +5,6 @@ import { BalanceRing, FootMap, PressureLegend, ScreenHeader } from '@/components
 import { useTelemetry } from '@/hooks/use-telemetry';
 import { useLiveAnalysis } from '@/hooks/use-analysis';
 import { LiveAnalysisCard } from '@/components/analysis-card';
-import { DemoSetup } from '@/components/demo-setup';
 import { AppColors } from '@/constants/app-colors';
 import type { BleStatus } from '@/telemetry/ble-source';
 const bleStatusLabels: Record<BleStatus, string> = {
@@ -82,8 +81,6 @@ export default function HomeScreen() {
           error={heatMap ? analysis.error : null}
           offline={!heatMap}
         />
-        {demo.fresh && error ? <Text style={styles.error}>{error}</Text> : null}
-        <DemoSetup settings={demo.settings} apply={demo.applySettings} raw={demo.raw} fresh={demo.fresh} />
       </ScrollView>
   );
 }

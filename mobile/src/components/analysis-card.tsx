@@ -28,9 +28,21 @@ function Metrics({ features }: { features?: AnalysisFeatures | null }) {
   </View>;
 }
 
-function Insight({ insight }: { insight: AnalysisInsight }) {
+function HeadlineMessage({ message }: { message: string }) {
+  const delimiter = /[.!?](?=\s|$)|:(?=\s|$)/.exec(message);
+  const headlineEnd = delimiter ? delimiter.index + 1 : message.length;
+  return <Text style={styles.muted}>
+    <Text style={styles.messageHeadline}>{message.slice(0, headlineEnd)}</Text>
+    {message.slice(headlineEnd)}
+  </Text>;
+}
+
+function Insight({ insight, emphasizeHeadline = false }: { insight: AnalysisInsight; emphasizeHeadline?: boolean }) {
   const color = insight.severity === 'alert' ? AppColors.error : insight.severity === 'warning' ? AppColors.accentSoft : AppColors.muted;
-  return <View style={styles.insight}><Text style={[styles.insightTitle, { color }]}>{insight.title}</Text><Text style={styles.muted}>{insight.message}</Text></View>;
+  return <View style={styles.insight}>
+    <Text style={[styles.insightTitle, { color }]}>{insight.title}</Text>
+    {emphasizeHeadline ? <HeadlineMessage message={insight.message} /> : <Text style={styles.muted}>{insight.message}</Text>}
+  </View>;
 }
 
 /** Home screen: what the analysis server says about the recording in progress. */
@@ -50,7 +62,7 @@ export function LiveAnalysisCard({ live, error, offline = false }: { live: Analy
     {fatigue?.available ? <Text style={styles.muted}>Fatigue: {fatigue.level ?? '—'} ({fmt(fatigue.index, 2)})</Text> : null}
     {alerts.slice(-2).reverse().map((alert) => <Insight key={alert.id} insight={alert} />)}
     {error ? <Text style={styles.error}>{error}</Text> : null}
-    <Text style={styles.footnote}>Updates every 10 s of recording. Leave this screen to end the session and get its report in Timeline.</Text>
+    <Text style={styles.footnote}>Updates every 10s of recording. Leave this screen to end the session and get its report in Timeline.</Text>
   </View>;
 }
 
@@ -74,9 +86,11 @@ export function SessionReportCard({ report, error }: { report: AnalysisReport | 
     {report.fatigue?.available ? <Text style={styles.muted}>Fatigue: {report.fatigue.level ?? '—'} ({fmt(report.fatigue.index, 2)})</Text> : null}
     {report.coaching ? <View style={styles.insight}>
       <Text style={styles.insightTitle}>Coaching</Text>
-      {report.coaching.tips.slice(0, 3).map((tip) => <Text key={tip.title} style={styles.muted}>• {tip.title}: {tip.detail}</Text>)}
+      {report.coaching.tips.slice(0, 3).map((tip) => <Text key={tip.title} style={styles.muted}>
+        • <Text style={styles.messageHeadline}>{tip.title}</Text>: {tip.detail}
+      </Text>)}
     </View> : null}
-    {shown.map((insight) => <Insight key={insight.id} insight={insight} />)}
+    {shown.map((insight) => <Insight key={insight.id} insight={insight} emphasizeHeadline />)}
     {error ? <Text style={styles.error}>{error}</Text> : null}
     <Text style={styles.footnote}>Automated gait analysis; not a medical assessment.</Text>
   </View>;
@@ -94,6 +108,7 @@ const styles = StyleSheet.create({
   metricLabel: { color: AppColors.subtle, fontSize: 11, marginTop: 2 },
   insight: { backgroundColor: AppColors.surfaceRaised, borderRadius: 14, padding: 10, gap: 4 },
   insightTitle: { color: AppColors.text, fontSize: 13, fontWeight: '800' },
+  messageHeadline: { color: AppColors.text, fontWeight: '800' },
   muted: { color: AppColors.muted, fontSize: 12, lineHeight: 17 },
   error: { color: AppColors.error, fontSize: 12 },
   footnote: { color: AppColors.subtle, fontSize: 11 },
