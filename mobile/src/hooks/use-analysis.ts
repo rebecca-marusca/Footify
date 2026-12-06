@@ -4,11 +4,13 @@ import { getAnalysisSessions, getLiveAnalysis, getSessionReport } from '@/teleme
 import type { AnalysisLive, AnalysisReport } from '@/telemetry/types';
 
 /** Polls the backend's in-memory view of the current recording (never reaches the analysis server). */
-export function useLiveAnalysis(intervalMs = 3000) {
+export function useLiveAnalysis(enabled = true, intervalMs = 3000) {
   const [live, setLive] = useState<AnalysisLive | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
+
     let active = true;
     const refresh = async () => {
       try {
@@ -21,9 +23,9 @@ export function useLiveAnalysis(intervalMs = 3000) {
     void refresh();
     const timer = setInterval(() => void refresh(), intervalMs);
     return () => { active = false; clearInterval(timer); };
-  }, [intervalMs]);
+  }, [enabled, intervalMs]);
 
-  return { live, error };
+  return { live: enabled ? live : null, error: enabled ? error : null };
 }
 
 /** Report of the most recent finished recording. Finished reports are cached by the backend. */

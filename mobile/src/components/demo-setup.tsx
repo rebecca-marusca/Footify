@@ -17,12 +17,12 @@ export function DemoSetup({ settings, apply, raw, fresh }: {
   };
   return <View style={styles.card}>
     <Text style={styles.title}>Device setup</Text>
-    <Text style={styles.note}>One ESP32 · two live sensors. Positions are demo assignments. Defaults scale ADC 0–4095 into demo values, not grams.</Text>
+    <Text style={styles.note}>Assign each sensor to a foot location and set its unloaded and loaded references.</Text>
     <View style={styles.row}>{(['hw', 'main'] as const).map(profile =>
       <Pressable key={profile} accessibilityRole="button" onPress={() => { setSaved(false); setDraft({ ...draft, profile }); }} style={[styles.button, draft.profile === profile && styles.selected]}>
         <Text style={[styles.buttonText, draft.profile === profile && styles.selectedButtonText]}>{profile === 'hw' ? 'HW: timestamp + values' : 'Main: values only'}</Text>
       </Pressable>)}</View>
-    <Text style={styles.note}>Main firmware skips unchanged readings. The demo pauses after 3 seconds without an update.</Text>
+    <Text style={styles.note}>The main firmware transmits changes only. Values update when the sensor sends a new reading.</Text>
     {draft.assignments.map((a, index) => <View key={index} style={styles.sensor}>
       <Text style={styles.title}>Sensor {index + 1} · ADC {fresh ? raw?.rawAdc[index] ?? '—' : '—'}</Text>
       <View style={styles.row}>{(['left', 'right'] as const).map(side => <Pressable key={side} accessibilityRole="button" style={[styles.button, a.side === side && styles.selected]} onPress={() => edit(index, { side })}><Text style={[styles.buttonText, a.side === side && styles.selectedButtonText]}>{side}</Text></Pressable>)}</View>
@@ -43,7 +43,7 @@ export function DemoSetup({ settings, apply, raw, fresh }: {
         setError(null); setSaved(true);
       } catch (cause) { setError(cause instanceof Error ? cause.message : 'Invalid settings'); }
     }}><Text style={styles.selectedButtonText}>Apply setup</Text></Pressable>
-    {saved && <Text style={styles.note}>Applied. Balance starts a new demo connection.</Text>}
+    {saved && <Text style={styles.note}>Settings applied.</Text>}
     {error && <Text style={styles.error}>{error}</Text>}
   </View>;
 }

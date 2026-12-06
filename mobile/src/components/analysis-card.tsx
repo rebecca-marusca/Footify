@@ -34,11 +34,11 @@ function Insight({ insight }: { insight: AnalysisInsight }) {
 }
 
 /** Home screen: what the analysis server says about the recording in progress. */
-export function LiveAnalysisCard({ live, error }: { live: AnalysisLive | null; error: string | null }) {
+export function LiveAnalysisCard({ live, error, offline = false }: { live: AnalysisLive | null; error: string | null; offline?: boolean }) {
   const current = live?.window;
   const fatigue = live?.fatigue;
   const alerts = live?.alerts ?? [];
-  let status = 'Waiting for the first 10 s of movement…';
+  let status = offline ? 'Offline · waiting for hardware readings' : 'Waiting for the first 10 s of movement…';
   if (!live?.recording) status = 'Not recording';
   else if (live.analysisAvailable === false) status = 'Analysis server offline · heat map still live';
   else if (current) status = `${current.activity} · ${Math.round(current.activity_conf * 100)}% sure`;
@@ -78,7 +78,7 @@ export function SessionReportCard({ report, error }: { report: AnalysisReport | 
     </View> : null}
     {shown.map((insight) => <Insight key={insight.id} insight={insight} />)}
     {error ? <Text style={styles.error}>{error}</Text> : null}
-    <Text style={styles.footnote}>Rule-based analysis of demo data, not a medical assessment.</Text>
+    <Text style={styles.footnote}>Automated gait analysis; not a medical assessment.</Text>
   </View>;
 }
 

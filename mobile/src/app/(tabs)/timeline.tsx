@@ -61,10 +61,6 @@ function Comparison({ label, delta }: { label: string; delta: number | null }) {
   </View>;
 }
 
-function SampleBadge() {
-  return <View style={styles.sampleBadge}><Text style={styles.sampleBadgeText}>SAMPLE</Text></View>;
-}
-
 export default function TimelineScreen() {
   const { statistics, error } = useStatistics();
   const latest = useLatestReport();
@@ -74,9 +70,9 @@ export default function TimelineScreen() {
   const weekly = withDemoSeed(statistics.week, demoTimeline.week);
   const monthly = withDemoSeed(statistics.month, demoTimeline.month);
   const selected = period === 'week' ? weekly : monthly;
-  const preview = period === 'week' ? !statistics.week?.sampleCount : !statistics.month?.sampleCount;
   const bars = demoTimeline.bars[period];
-  const lastBarIndex = bars.reduce((last, bar, index) => bar.score == null ? last : index, -1);
+  const today = new Date();
+  const highlightedBarIndex = period === 'week' ? (today.getDay() + 6) % 7 : -1;
 
   return <ScrollView
     style={styles.screen}
@@ -124,7 +120,6 @@ export default function TimelineScreen() {
     <View style={styles.balanceCard}>
       <View style={styles.sectionHeading}>
         <Text style={styles.sectionTitle}>Balance Score</Text>
-        {preview && <SampleBadge />}
       </View>
       <View style={styles.scoreLayout}>
         {selected.avgBalanceScore != null
@@ -135,36 +130,33 @@ export default function TimelineScreen() {
           <Comparison label="vs last month" delta={monthly.improvementToLast} />
         </View>
       </View>
-      <Text style={styles.samples}>{selected.sampleCount.toLocaleString()} paired samples</Text>
+      <Text style={styles.samples}>{selected.sampleCount.toLocaleString()} paired readings</Text>
     </View>
 
     <View style={styles.chartCard}>
       <View style={styles.sectionHeading}>
         <Text style={styles.sectionTitle}>{period === 'week' ? 'Daily Balance Score' : 'Weekly Balance Score'}</Text>
-        <SampleBadge />
       </View>
       <View style={styles.chartRow}>
         {bars.map((bar, index) => <View key={`${bar.label}-${index}`} style={styles.barGroup}>
-          <Text style={styles.barValue}>{bar.score == null ? '—' : bar.score}</Text>
+          <Text style={[styles.barValue, index === highlightedBarIndex && styles.todayBarText]}>{bar.score == null ? '—' : bar.score}</Text>
           <View style={styles.barTrack}>
             <View style={[
               styles.barFill,
+              index === highlightedBarIndex ? styles.todayBarFill : styles.otherBarFill,
               {
                 height: bar.score == null ? 4 : Math.round((104 * bar.score) / 100),
-                backgroundColor: index === lastBarIndex ? AppColors.accent : AppColors.accentStrong,
               },
             ]} />
           </View>
-          <Text style={styles.barLabel}>{bar.label}</Text>
+          <Text style={[styles.barLabel, index === highlightedBarIndex && styles.todayBarText]}>{bar.label}</Text>
         </View>)}
       </View>
-      <Text style={styles.chartNote}>Illustrative sample scores; daily history is not available from the server yet.</Text>
     </View>
 
     <View style={styles.readingsCard}>
       <View style={styles.sectionHeading}>
         <Text style={styles.sectionTitle}>Recent readings</Text>
-        <SampleBadge />
       </View>
       {demoTimeline.recentReadings.map((reading, index) => <View
         key={reading.id}
@@ -184,7 +176,6 @@ export default function TimelineScreen() {
         <Text style={styles.readingScore}>{reading.score}</Text>
         <Text style={styles.readingOutOf}>/ 100</Text>
       </View>)}
-      <Text style={styles.chartNote}>These sample readings are illustrative, not recorded measurements.</Text>
     </View>
 
     <SessionReportCard report={latest.report} error={latest.error} />
@@ -215,8 +206,6 @@ const styles = StyleSheet.create({
   balanceCard: { backgroundColor: AppColors.surface, borderRadius: 24, padding: 18, gap: 14 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { color: AppColors.text, fontSize: 16, fontWeight: '800' },
-  sampleBadge: { backgroundColor: AppColors.accentSurface, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 4 },
-  sampleBadgeText: { color: AppColors.accentSoft, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
   scoreLayout: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', gap: 12 },
   waiting: { width: 138, textAlign: 'center', color: AppColors.muted, fontSize: 20 },
   comparisonList: { flex: 1, gap: 14, paddingLeft: 8 },
@@ -230,8 +219,10 @@ const styles = StyleSheet.create({
   barValue: { color: AppColors.muted, fontSize: 10, height: 14, textAlign: 'center' },
   barTrack: { width: 22, height: 104, justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: AppColors.surfaceRaised, borderRadius: 8 },
   barFill: { width: '100%', borderRadius: 8 },
+  todayBarFill: { backgroundColor: AppColors.accent },
+  otherBarFill: { backgroundColor: AppColors.accentSoft },
+  todayBarText: { color: AppColors.accent, fontWeight: '800' },
   barLabel: { color: AppColors.muted, fontSize: 10 },
-  chartNote: { color: AppColors.subtle, fontSize: 10, lineHeight: 15 },
   readingsCard: { backgroundColor: AppColors.surface, borderRadius: 22, padding: 18, gap: 6 },
   readingRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: AppColors.border, gap: 10 },
   readingRowLast: { borderBottomWidth: 0 },

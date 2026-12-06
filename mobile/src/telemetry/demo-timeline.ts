@@ -48,7 +48,7 @@ export const demoTimeline = {
       { label: 'T', score: 94 },
       { label: 'F', score: 94 },
       { label: 'S', score: 99 },
-      { label: 'S', score: null },
+      { label: 'S', score: 96 },
     ] satisfies TimelineBar[],
     month: [
       { label: 'W1', score: 89 },

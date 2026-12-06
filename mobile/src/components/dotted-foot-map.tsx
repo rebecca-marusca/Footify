@@ -67,7 +67,12 @@ function withAlpha(color: string, alpha: number) {
   return color.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
 }
 
-function Foot({ side, data, width }: { side: FootSide; data?: FootHeatMap; width: number }) {
+function Foot({ side, data, width, offline }: {
+  side: FootSide;
+  data?: FootHeatMap;
+  width: number;
+  offline: boolean;
+}) {
   const scale = width / 120;
   const height = 250 * scale;
   const source = side === 'left' ? require('../../assets/images/foot-left.png') : require('../../assets/images/foot-right.png');
@@ -77,7 +82,7 @@ function Foot({ side, data, width }: { side: FootSide; data?: FootHeatMap; width
     values[sensorId] = pressureValue(reading?.contact ?? 'none', reading?.grams ?? 0);
   }
 
-  return <View style={{ width, height }} accessible accessibilityLabel={`${side} foot pressure map, five sensors`}>
+  return <View style={{ width, height, opacity: offline ? 0.35 : 1 }} accessible accessibilityLabel={`${side} foot pressure map`}>
     <Image source={source} resizeMode="stretch" style={[styles.footprint, { width, height }]} />
     {dots[side].map((dot, index) => {
       const value = dot.weights.reduce((sum, influence) => sum + values[influence.sensorId] * influence.weight, 0);
@@ -106,25 +111,27 @@ function Foot({ side, data, width }: { side: FootSide; data?: FootHeatMap; width
   </View>;
 }
 
-export function FootMap({ heatMap }: { heatMap?: HeatMap | null }) {
+export function FootMap({ heatMap, offline = false }: { heatMap?: HeatMap | null; offline?: boolean }) {
   const { width: screenWidth } = useWindowDimensions();
   const availableWidth = Math.min(300, screenWidth - 80);
   const footWidth = Math.min(120, Math.max(0, (availableWidth - 28) / 2));
   const footHeight = footWidth * 250 / 120;
+  const leftStatus = offline ? 'Offline' : heatMap?.left.status ?? 'Waiting';
+  const rightStatus = offline ? 'Offline' : heatMap?.right.status ?? 'Waiting';
   return <View style={[styles.map, { height: footHeight + statusSpacing + statusLineHeight }]} accessibilityLabel="Dotted pressure map for left and right feet">
     <View style={[styles.footColumn, { width: footWidth }]}>
-      <Foot side="left" data={heatMap?.left} width={footWidth} />
-      <Text style={[styles.status, { color: statusColor(heatMap?.left.status) }]}>{heatMap?.left.status ?? '—'}</Text>
+      <Foot side="left" data={heatMap?.left} width={footWidth} offline={offline} />
+      <Text style={[styles.status, { color: offline ? AppColors.muted : statusColor(heatMap?.left.status) }]}>{leftStatus}</Text>
     </View>
     <View style={[styles.footColumn, { width: footWidth }]}>
-      <Foot side="right" data={heatMap?.right} width={footWidth} />
-      <Text style={[styles.status, { color: statusColor(heatMap?.right.status) }]}>{heatMap?.right.status ?? '—'}</Text>
+      <Foot side="right" data={heatMap?.right} width={footWidth} offline={offline} />
+      <Text style={[styles.status, { color: offline ? AppColors.muted : statusColor(heatMap?.right.status) }]}>{rightStatus}</Text>
     </View>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  map: { width: '100%', maxWidth: 300, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, marginTop: 8 },
+  map: { position: 'relative', width: '100%', maxWidth: 300, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, marginTop: 8 },
   footColumn: { alignItems: 'center' },
   status: { width: '100%', marginTop: statusSpacing, textAlign: 'center', fontSize: 13, lineHeight: statusLineHeight, fontWeight: '700', textTransform: 'capitalize' },
   footprint: { position: 'absolute', top: 0, left: 0, tintColor: AppColors.text, opacity: 0.14 },
